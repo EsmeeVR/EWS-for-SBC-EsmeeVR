@@ -132,7 +132,9 @@ are applied in `04_feature_engineering.ipynb` after the lags are built, on the t
 a kept row keeps its lag values. They remove 16 rows from each t-1 panel and 14 from each t-2 panel.
 The t-1 modelling panels hold **3,683 bank-years of 436 banks** (2005-2017), the t-2 panels 3,245
 bank-years of 419 banks (2006-2017). The clean and merged panels (`data/micro/clean/`,
-`data/merged/`) still carry those 18 bank-years, as only the modelling panels are screened by year.
+`data/merged/`) still carry those 18 bank-years, as only the modelling panels are screened by year;
+`16_descriptive_statistics.ipynb` removes them when it loads the merged panels, so the descriptives
+describe the modelling sample (4,169 bank-years of 455 banks).
 
 The thesis results were produced on the uncorrected sample; how much the non-banks weighed there is
 recorded in `AUDIT.md` (A2, A16, A17). Anyone rebuilding the extract can keep the NACE 641 search,

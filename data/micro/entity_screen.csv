@@ -8,8 +8,8 @@ NL34337928,OOSTHAVEN B.V.,drop,,no EU credit-institution licence in the data yea
 FR389585233,CHANGEUR FRANCE INTERNATIONAL SA,drop,,no EU credit-institution licence in the data years; REGAFI: no banking activity (checked by Esmée 01-12),REGAFI (https://www.regafi.fr)
 FR642041768,LOCINDUS S.A.,drop,,"no EU credit-institution licence in the data years; société financière before 2014, société de financement after, never an EU credit institution",https://echanges.dila.gouv.fr/OPENDATA/AMF/CNS/2016/03/FCCNS143148_20160330.pdf
 NL34037174,PROMSVYAZ CAPITAL,drop,,not domestic to the filing country; Dutch holding of a Russian bank,https://www.opensanctions.org/entities/lei-5493006KM0I2FEDV7Z06
-IE585903,BANK OF CYPRUS HOLDINGS PUBLIC LIMITED COMPANY,drop,,not domestic to the filing country; Irish holding of a Cypriot bank,spec 4.4 (no Appendix A entry)
-RO4315966,CREDIT EUROPE BANK N.V. AMSTERDAM BUCHAREST BRANCH,drop,,not domestic to the filing country; Romanian branch of a Dutch bank,spec 4.4 (no Appendix A entry)
+IE585903,BANK OF CYPRUS HOLDINGS PUBLIC LIMITED COMPANY,drop,,not domestic to the filing country; Irish holding of a Cypriot bank,"ORBIS extract (name, country code); not domestic to the country it is filed under, spec 4.4 (decided by Esmee 01-12)"
+RO4315966,CREDIT EUROPE BANK N.V. AMSTERDAM BUCHAREST BRANCH,drop,,not domestic to the filing country; Romanian branch of a Dutch bank,"ORBIS extract (name, country code); not domestic to the country it is filed under, spec 4.4 (decided by Esmee 01-12)"
 FRFEB39826,CREDIT MUTUEL (COMBINED - IFRS),drop,,"double count: holding or aggregate, its operating banks are in the sample",group structure; spec 4.4
 FR588505354,CAISSE FEDERALE DE CREDIT MUTUEL,drop,,"double count: holding or aggregate, its operating banks are in the sample",group structure; spec 4.4
 FR355801929,BANQUE FEDERATIVE DU CREDIT MUTUEL,drop,,"double count: holding or aggregate, its operating banks are in the sample",group structure; spec 4.4
