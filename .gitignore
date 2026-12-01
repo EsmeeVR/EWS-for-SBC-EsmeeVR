@@ -45,3 +45,4 @@ desktop.ini
 
 # Executed notebooks and logs from tools/run_pipeline.py (large; the results they produce are committed)
 outputs/run_logs/
+.superpowers/
