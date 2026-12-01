@@ -117,3 +117,90 @@ def test_group_directions_counts():
     g = out.set_index("group")
     assert g.loc["G1", "n_crisis_countries"] == 1 and g.loc["G2", "n_crisis_countries"] == 0
     assert (out["n_neg"] == 6).all()
+
+
+def test_country_profiles_top3_follows_pooled_std():
+    """E2 ruling: top_up ranks by z_model (pooled SHAP std), not by z_indicator."""
+    shap, panel = _synthetic()
+    shap = shap.drop(columns=["shap_x", "shap_z"])
+    aaa = shap.merge(panel[["bank_id", "year", "country_iso"]], on=["bank_id", "year"]).country_iso.eq("AAA")
+    aaa = aaa.to_numpy()
+    # In AAA every indicator pushes up; a has a small mean but a tiny own std, b/c/d larger means and
+    # a large own std (the other countries carry large negative values).
+    for col, up, other in [("shap_a", 0.1, -0.1), ("shap_b", 1.0, -3.0),
+                           ("shap_c", 0.9, -3.0), ("shap_d", 0.8, -3.0)]:
+        shap[col] = np.where(aaa, up, other)
+    out = country_profiles(shap, panel, ["AAA"]).set_index("feature")
+    assert out.z_indicator.idxmax() == "a"  # by the indicator's own std, a would rank first
+    assert set(out.index[out.top_up.notna()]) == {"b", "c", "d"}  # pooled std ranks by mean SHAP
+    assert out.loc["b", "top_up"] == 1
+
+
+# ---------------------------------------------------------------------------
+# E3 false alarms (Task 7)
+# ---------------------------------------------------------------------------
+from economic_attribution import loss_threshold, false_alarms
+
+
+@pytest.mark.parametrize("y, p, alpha, tau", [
+    # L(0.35) = L(0.8) = 0.25: tie, the highest threshold wins
+    ([0, 0, 1, 1], [0.1, 0.4, 0.35, 0.8], 0.5, 0.8),
+    ([0, 0, 1, 1], [0.1, 0.4, 0.35, 0.8], 0.8, 0.35),
+    # crisis bank has the lowest score: alarm on everything (L=0.3) beats never alarming (L=0.7)
+    ([0, 0, 0, 1], [0.5, 0.6, 0.7, 0.2], 0.7, 0.2),
+])
+def test_loss_threshold_matches_fb05(y, p, alpha, tau):
+    assert loss_threshold(np.array(y), np.array(p), alpha) == pytest.approx(tau)
+
+
+def test_loss_threshold_never_alarm_candidate():
+    # all crises below all non-crises, alpha small: never alarm (max + 1e-9)
+    tau = loss_threshold(np.array([0, 1]), np.array([0.9, 0.1]), 0.2)
+    assert tau > 0.9
+
+
+def test_false_alarm_counts():
+    store = {}
+    rows = []
+    for k, mod in enumerate(MODELS):
+        # 2010: threshold 0.6 for every alpha (perfect separation at 0.6)
+        store[(mod, "micro", 2010, "baseline_t1")] = ([0, 1], [0.2, 0.6])
+        # 2011: AAA (2 banks) above 0.6 in four models, BBB (2 banks) below in all; CCC is a crisis country
+        hi = 0.7 if k < 4 else 0.1
+        store[(mod, "micro", 2011, "baseline_t1")] = ([0, 0, 0, 0, 1], [hi, hi, 0.1, 0.1, 0.9])
+    store[("lr_no_dummies", "micro", 2010, "baseline_t1")] = ([0, 1], [0.2, 0.6])
+    store[("lr_no_dummies", "micro", 2011, "baseline_t1")] = ([0, 0, 0, 0, 1], [0.9] * 5)
+    for t, countries, crisis in [(2010, ["AAA", "CCC"], [0, 1]),
+                                 (2011, ["AAA", "AAA", "BBB", "BBB", "CCC"], [0, 0, 0, 0, 1])]:
+        for i, (c, y) in enumerate(zip(countries, crisis)):
+            rows.append(dict(test_year=t, row=i, bank_id=f"{c}{i}", year=t, country_iso=c, crisis=y))
+    ids = pd.DataFrame(rows)
+    out = false_alarms(store, ids, None, None, alphas=(0.7, 0.8, 0.9), spec="11a")
+    assert set(out.alpha) == {0.7, 0.8, 0.9}
+    assert set(out.year) == {2011}  # 2010 has no stored predecessor
+    assert "CCC" not in set(out.country)  # crisis country-years are not false alarms
+    n = out.set_index(["alpha", "country"]).n_models_flagging
+    for a in (0.7, 0.8, 0.9):
+        assert n[(a, "AAA")] == 4 and n[(a, "BBB")] == 0
+    assert (out.n_models == 6).all()  # lr_no_dummies is not one of the six models
+
+
+def test_false_alarm_profile_attached():
+    """Flagged country-years (>= 3 models) get the E2 top_up / top_down; others stay empty."""
+    shap, panel = _synthetic()  # AAA is the crisis country; shap_x = -(1+k) x
+    store, rows = {}, []
+    for t in (2011, 2012):
+        p = panel[panel.year == t].reset_index(drop=True)
+        rows.append(p.assign(test_year=t, row=range(len(p)))[
+            ["test_year", "row", "bank_id", "year", "country_iso", "crisis"]])
+        for mod in MODELS:
+            # BBB banks score 0.7, CCC 0.1, AAA (crisis) 0.9: threshold from 2011 is 0.9 at every alpha,
+            # so in 2012 nothing is flagged; give 2011 a lower crisis score to flag BBB in 2012.
+            score = p.country_iso.map({"AAA": 0.9 if t == 2012 else 0.6, "BBB": 0.7, "CCC": 0.1})
+            store[(mod, "micro", t, "baseline_t1")] = (p.crisis.tolist(), score.tolist())
+    ids = pd.DataFrame(pd.concat(rows, ignore_index=True))
+    out = false_alarms(store, ids, shap, panel, alphas=(0.8,), spec="11a")
+    r = out.set_index("country")
+    assert r.loc["BBB", "n_models_flagging"] == 6 and r.loc["CCC", "n_models_flagging"] == 0
+    assert r.loc["BBB", "top_up"] != "" or r.loc["BBB", "top_down"] != ""
+    assert r.loc["CCC", "top_up"] == "" and r.loc["CCC", "top_down"] == ""

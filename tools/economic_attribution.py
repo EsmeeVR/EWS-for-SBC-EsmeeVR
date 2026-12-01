@@ -11,7 +11,10 @@ descriptive, not pre-registered.
       sign, at least 80% of evaluable models monotone.
   E2  country_profiles: per crisis country and indicator the median over model fits of mean SHAP over the
       country's bank-years divided by the model's SHAP std; the three indicators pushing up most and down most.
-  E3  false alarms: attach_ids (Task 5); the analysis itself is Task 7.
+  E3  false_alarms: non-crisis country-years whose mean bank-level predicted probability is at or above
+      the model's loss-rule threshold (alarm when p >= tau); the threshold for test year t is minimised on
+      the same model's stored predictions for t-1 (fb05 rule). Reports how many of the six models flag
+      each, plus the E2 profile of country-years flagged by at least PROFILE_MIN_MODELS models.
   E4  West vs CEE and E5 euro vs non-euro: group_directions, E1 within each group plus crisis-country counts.
 
 A model fit whose SHAP for an indicator is zero everywhere (std 0) never uses that indicator: it is left out
@@ -24,6 +27,7 @@ to proba_store_final.pkl (attach_ids).
 CLI:  py -3.12 tools/economic_attribution.py --run <repo root> [<repo root> ...] --out outputs/economic
 """
 import argparse
+import pickle
 import sys
 from pathlib import Path
 
@@ -46,6 +50,9 @@ LABEL = {"r_cti": "Cost-to-income", "x_loans_gross": "Gross loans", "x_ib_liab":
          "capital": "Capital (leverage + equity ratio)"}
 CAPITAL = ("c_eqratio", "c_leverage")  # composite, read against the equity ratio
 KEYS = ["bank_id", "year"]
+MODELS = ["logistic_regression", "random_forest", "xgboost", "mlp", "decision_tree", "lightgbm"]
+ALPHAS = (0.7, 0.8, 0.9)
+PROFILE_MIN_MODELS = 3  # E3: profile a false alarm when at least half of the six models flag it
 PANELS = {"11a": "me_merged_base", "11b": "me_merged_robust",
           "11c": "me_merged_base_lag2", "11d": "me_merged_robust_lag2"}
 
@@ -293,6 +300,117 @@ def group_directions(shap, panel, groups, features):
 
 
 # ---------------------------------------------------------------------------
+# E3 false alarms (loss rule copied from Paper IJF/feedback-oct/scripts/fb05_loss_rule_full.py)
+# ---------------------------------------------------------------------------
+def _rates(y, p, tau):
+    y = np.asarray(y)
+    a = np.asarray(p) >= tau
+    mr = ((~a) & (y == 1)).sum() / max((y == 1).sum(), 1)
+    far = (a & (y == 0)).sum() / max((y == 0).sum(), 1)
+    return mr, far
+
+
+def loss_threshold(y, p, alpha):
+    """Threshold minimising alpha*MR + (1-alpha)*FAR on (y, p); candidates are the observed scores
+    (alarm when p >= tau) plus one above the maximum (never alarm). Ties: the highest threshold."""
+    p = np.asarray(p, dtype=float)
+    cands = np.unique(np.r_[p, np.max(p) + 1e-9])
+    best, best_tau = np.inf, None
+    for tau in cands:
+        mr, far = _rates(y, p, tau)
+        L = alpha * mr + (1 - alpha) * far
+        if L <= best + 1e-12:
+            best, best_tau = L, tau
+    return float(best_tau)
+
+
+def e3_thresholds(proba_store, alphas=ALPHAS, variant="baseline_t1", models=MODELS):
+    """Loss-rule threshold per alpha, configuration, model and test year t, minimised on the stored
+    predictions for t-1. A test year without a stored predecessor gets no row."""
+    rows = []
+    for (mod, config, t, var), (y, p) in proba_store.items():
+        if var != variant or mod not in models or (mod, config, int(t) + 1, var) not in proba_store:
+            continue
+        for a in alphas:
+            rows.append(dict(alpha=a, config=config, model_name=mod, year=int(t) + 1, ref_year=int(t),
+                             tau=loss_threshold(np.asarray(y), p, a)))
+    return pd.DataFrame(rows, columns=["alpha", "config", "model_name", "year", "ref_year", "tau"])
+
+
+def false_alarm_profiles(counts, shap, panel, min_models=PROFILE_MIN_MODELS, rank_features=None):
+    """E2 profile (country_profiles) of each country-year in `counts` flagged by >= min_models models.
+    shap: rows of one configuration and variant. Each country-year is its own unit (its bank-years in
+    that year); z_model keeps the model's pooled SHAP std over all rows of `shap`, as in E2."""
+    flagged = counts[counts.n_models_flagging >= min_models][["country", "year"]].drop_duplicates()
+    if shap is None or flagged.empty:
+        return pd.DataFrame()
+    m = _merge(shap, panel, [])
+    m["country_iso"] = m["country_iso"].astype(str) + ":" + m["year"].astype(int).astype(str)
+    present = set(m["country_iso"])
+    units = [u for u in (f"{c}:{int(y)}" for c, y in flagged.itertuples(index=False)) if u in present]
+    if not units:
+        return pd.DataFrame()
+    unit_panel = m[KEYS + ["country_iso"]].drop_duplicates(KEYS)
+    prof = country_profiles(m, unit_panel, units,
+                            rank_features=rank_features)
+    unit = prof.pop("country_iso").str.split(":", expand=True)
+    prof.insert(0, "country", unit[0])
+    prof.insert(1, "year", unit[1].astype(int))
+    return prof
+
+
+def false_alarms(proba_store, ids, shap, panel, alphas=ALPHAS, spec="", variant="baseline_t1",
+                 models=MODELS, min_models=PROFILE_MIN_MODELS, rank_features=None):
+    """E3. Per alpha, configuration and non-crisis country-year in a test year that has a stored
+    predecessor: n_models_flagging = number of `models` whose mean bank-level predicted probability for
+    the country-year is >= that model's loss-rule threshold (e3_thresholds). ids: test_ids.parquet rows.
+    Optional shap (rows of `variant`, column feature_set) and panel add top_up / top_down (E2 profile) for
+    country-years flagged by >= min_models models; rank_features: dict config -> indicators to rank."""
+    th = e3_thresholds(proba_store, alphas, variant, models)
+    tau = th.set_index(["alpha", "config", "model_name", "year"]).tau
+    rows = []
+    for (config, t), _ in th.groupby(["config", "year"]):
+        idt = ids[ids.test_year == t].sort_values("row")
+        means = {}
+        for mod in models:
+            key = (mod, config, t, variant)
+            if key in proba_store:
+                a = attach_ids(proba_store[key], idt)
+                means[mod] = a.groupby("country_iso").agg(crisis=("y_true", "max"), n_banks=("proba", "size"),
+                                                          mean_proba=("proba", "mean"))
+        base = next(iter(means.values()))
+        for c in base.index[base.crisis == 0]:
+            mp = {mod: g.loc[c, "mean_proba"] for mod, g in means.items()}
+            for al in alphas:
+                taus = {mod: tau[(al, config, mod, t)] for mod in means}
+                flags = [mod for mod in means if mp[mod] >= taus[mod]]
+                rows.append(dict(alpha=al, spec=spec, config=config, country=c, year=int(t),
+                                 n_models_flagging=len(flags), n_models=len(means),
+                                 models_flagging=" ".join(flags), n_banks=int(base.loc[c, "n_banks"]),
+                                 mean_proba_median=float(np.median(list(mp.values()))),
+                                 tau_median=float(np.median(list(taus.values())))))
+    cols = ["alpha", "spec", "config", "country", "year", "n_models_flagging", "n_models", "models_flagging",
+            "n_banks", "mean_proba_median", "tau_median"]
+    out = pd.DataFrame(rows, columns=cols)
+    out["top_up"] = ""
+    out["top_down"] = ""
+    if shap is not None and len(out):
+        for config, g in out.groupby("config"):
+            s = shap[shap.feature_set == config]
+            if s.empty:
+                continue
+            s = s[[c for c in s.columns if not c.startswith("shap_")] + _shap_cols(s)]
+            prof = false_alarm_profiles(g, s, panel, min_models, (rank_features or {}).get(config))
+            for (c, y), pg in (prof.groupby(["country", "year"]) if len(prof) else []):
+                sel = ((out.config == config) & (out.country == c) & (out.year == y)
+                       & (out.n_models_flagging >= min_models))
+                out.loc[sel, "top_up"] = " ".join(pg[pg.top_up.notna()].sort_values("top_up").feature)
+                out.loc[sel, "top_down"] = " ".join(pg[pg.top_down.notna()].sort_values("top_down").feature)
+    return out.sort_values(["alpha", "config", "year", "n_models_flagging", "country"],
+                           ascending=[True, True, True, False, True]).reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 def _load(runs, spec, variant, years):
@@ -322,11 +440,67 @@ def main(argv=None):
     ap.add_argument("--specs", nargs="+", default=["11a", "11c", "11b", "11d"])
     ap.add_argument("--variant", default="baseline_t1")
     ap.add_argument("--years", nargs="+", type=int, default=[2011, 2012])
+    ap.add_argument("--alphas", nargs="+", type=float, default=list(ALPHAS))
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     inputs, notes, written = [], [], []
+    e3_written = []
     for spec in a.specs:
         shap, panel, info = _load(a.run, spec, a.variant, a.years)
+        e3_counts, e3_profiles, e3_taus = [], [], []
+        for run in a.run:
+            res = run / f"outputs/results/{spec}"
+            ids_path, ps_path = res / "test_ids.parquet", res / "proba_store_final.pkl"
+            if not (ids_path.exists() and ps_path.exists()):
+                notes.append(f"{spec} {run.name}: E3 skipped, no {ids_path if not ids_path.exists() else ps_path} "
+                             "(a run from before the identifiers were saved cannot be matched to countries)")
+                continue
+            with open(ps_path, "rb") as fh:
+                store = pickle.load(fh)
+            store = {k: v for k, v in store.items() if int(k[2]) in a.years or int(k[2]) + 1 in a.years}
+            ids = pd.read_parquet(ids_path)
+            run_shap = None if shap is None else shap[shap.seed == run.name]
+            rf = None
+            if run_shap is not None:
+                macro_f = [c[5:] for c in _shap_cols(run_shap[run_shap.feature_set == "macro"])]
+                rf = {cfg: [c[5:] for c in _shap_cols(run_shap[run_shap.feature_set == cfg])
+                            if c[5:] not in macro_f] for cfg in ("micro", "integrated")}
+            cnt = false_alarms(store, ids, run_shap, panel, alphas=a.alphas, spec=spec, variant=a.variant,
+                               rank_features=rf)
+            cnt = cnt[cnt.year.isin(a.years)]
+            cnt.insert(0, "seed", run.name)
+            e3_counts.append(cnt)
+            th = e3_thresholds(store, a.alphas, a.variant)
+            th = th[th.year.isin(a.years)]
+            th.insert(0, "seed", run.name)
+            th.insert(1, "spec", spec)
+            e3_taus.append(th)
+            if run_shap is not None:
+                for cfg, g in cnt.groupby("config"):
+                    s = run_shap[run_shap.feature_set == cfg]
+                    if s.empty:
+                        continue
+                    s = s[[c for c in s.columns if not c.startswith("shap_")] + _shap_cols(s)]
+                    for al, ga in g.groupby("alpha"):
+                        pr = false_alarm_profiles(ga, s, panel, rank_features=(rf or {}).get(cfg))
+                        if len(pr):
+                            for i, (col, v) in enumerate([("seed", run.name), ("alpha", al),
+                                                          ("spec", spec), ("config", cfg)]):
+                                pr.insert(i, col, v)
+                            e3_profiles.append(pr)
+        if e3_counts:
+            yrs = sorted(int(y) for y in pd.concat(e3_counts).year.unique())
+            missing = [y for y in a.years if y not in yrs]
+            if missing:
+                notes.append(f"{spec}: E3 covers test years {yrs} only; {missing} have no stored predecessor "
+                             "year for the threshold (lag 2: the first test year, 2011, has none)")
+            for name, parts in [("e3_false_alarm_counts", e3_counts), ("e3_false_alarm_profiles", e3_profiles),
+                                ("e3_thresholds", e3_taus)]:
+                if parts:
+                    f = a.out / f"{name}_{spec}.csv"
+                    pd.concat(parts, ignore_index=True).to_csv(f, index=False)
+                    written.append(f.name)
+                    e3_written.append(f.name)
         if shap is None:
             notes += info
             continue
@@ -337,6 +511,8 @@ def main(argv=None):
         macro = [c[5:] for c in _shap_cols(shap[shap.feature_set == "macro"])]
         win = panel[panel.year.isin(a.years)]
         crisis_countries = sorted(win.loc[win.crisis == 1, "country_iso"].unique())
+        # E5 assigns each country to one group for the whole window, so the window must not cross a
+        # euro entry year (e.g. EST 2011: a 2010-2011 window would put EST in both groups). Stop loudly.
         euro = {c: {euro_member(c, y) for y in a.years} for c in sorted(panel.country_iso.unique())}
         if any(len(v) > 1 for v in euro.values()):
             raise ValueError(f"euro membership changes within the window {a.years}: {euro}")
@@ -385,7 +561,7 @@ def main(argv=None):
         notes.append(f"{spec}: crisis countries by region x euro: "
                      + "; ".join(f"{k[0]}/{k[1]}: {v}" for k, v in cross.items()))
     readme = [
-        "Economic attribution (spec section 5): E1, E2, E4, E5.",
+        "Economic attribution (spec section 5): E1, E2, E3, E4, E5.",
         "DESCRIPTIVE, NOT PRE-REGISTERED. These tables do not change the models or the main results.",
         "",
         f"Variant: {a.variant}. Test years: {a.years}. Configurations: micro, integrated.",
@@ -415,6 +591,20 @@ def main(argv=None):
         "  E2 crisis countries: crisis == 1 in any test year.",
         "  E4: CEE = " + " ".join(CEE) + "; West = " + " ".join(WEST) + ".",
         "  E5: euro membership in the data year (EURO_FROM in the code); constant within the window.",
+        f"  E3 (alpha {', '.join(str(x) for x in a.alphas)}): a non-crisis country-year is flagged by a model when",
+        "    the mean of its banks' predicted probabilities is >= that model's loss-rule threshold (alarm when",
+        "    p >= tau, minimising alpha*MR + (1-alpha)*FAR, ties to the highest threshold; fb05 rule). The",
+        "    threshold for test year t is minimised on the same model, configuration and variant's stored",
+        "    predictions for year t-1. Lag 1 (11a/11b): 2011 uses 2010, 2012 uses 2011. Lag 2 (11c/11d): E3",
+        "    covers 2012 only, because the first test year 2011 has no stored predecessor.",
+        "    e3_false_alarm_counts: every non-crisis country-year with n_models_flagging (of the six models;",
+        "    lr_no_dummies excluded), also when 0. mean_proba_median / tau_median: median over the models.",
+        f"    e3_false_alarm_profiles / top_up, top_down: E2 profile of country-years flagged by >= "
+        f"{PROFILE_MIN_MODELS} of 6 models",
+        "    (the country-year's own bank-years; z_model = model's pooled SHAP std over the window; macro",
+        "    configuration ranks all its indicators, micro/integrated rank bank-level indicators only).",
+        "    e3_thresholds: tau per alpha, configuration, model and test year (ref_year = year it was fitted on).",
+        "    E3 needs test_ids.parquet next to proba_store_final.pkl; runs without it are skipped (see Notes).",
         "", "Notes:", *[f"  {n}" for n in notes],
     ]
     (a.out / "README.txt").write_text("\n".join(readme) + "\n", encoding="utf-8")
