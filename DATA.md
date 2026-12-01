@@ -5,7 +5,7 @@ licensed and is not.
 
 | Source | Level | Coverage | In this repo |
 |---|---|---|---|
-| ORBIS / Bankscope (Bureau van Dijk) | Bank-year | 497 EU banks, 2004-2017 (extract: 636 entities, 1996-2017) | **No**, licensed |
+| ORBIS / Bankscope (Bureau van Dijk) | Bank-year | 455 EU banks, 2004-2017 (extract: 636 entities, 1996-2017) | **No**, licensed |
 | IMF WEO, IMF IFS, World Bank WDI, BIS | Country-year | 25 EU countries, 1995-2017 | Yes |
 | Laeven & Valencia (2026) systemic banking crises database | Country-year | 1970-2025 | Yes |
 
@@ -103,10 +103,36 @@ Section 4b of `01_micro_construction.ipynb` therefore corrects the sample before
 computed. Of the 636 entities, 579 report data; the pipeline keeps those coded 6419 (543), drops
 entities that report none of the five core balance-sheet items (customer deposits, gross loans,
 equity, interbank liabilities, net interest income) in any year, and drops six group entities whose
-operating bank is also in the extract, so the same balance sheet is not counted twice. That leaves
-**497 banks and 4,405 bank-years over 2004-2017** (from 579 entities and 4,683 bank-years). The
-notebook prints "84 of 579" removed: two of the 84 IDs (both non-6419) never enter the panel, so 82
-entities are removed from it.
+operating bank is also in the extract, so the same balance sheet is not counted twice. That left
+497 banks and 4,405 bank-years.
+
+It then applies the entity screen of the 2026 rerun (`data/micro/entity_screen.csv`, committed: it
+holds entity names and reasons, no data). The rule: keep an entity-year if the entity is a credit
+institution in the EU sense (CRR: it takes deposits or other repayable funds from the public and
+grants credit for its own account) in that year or consolidates one, if it is domestic to the
+country it is filed under, and if its balance sheet is counted only once. The table lists every
+action with its reason and source. Section 4b drops 42 whole entities (218 bank-years):
+
+| Reason | Entities | Bank-years |
+|---|---|---|
+| No EU credit-institution licence in the data years | 8 | 39 |
+| Not domestic to the filing country | 3 | 13 |
+| Holding or aggregate whose operating banks are in the sample | 6 | 61 |
+| Subsidiary whose parent is the operating bank | 11 | 76 |
+| Local OP cooperative bank (the combined OP Financial Group is kept) | 14 | 29 |
+
+That leaves **455 banks and 4,187 bank-years over 2004-2017** in the clean panels (from 579
+entities and 4,683 bank-years). The notebook prints "126 of 579" removed: two of the 126 IDs (both
+non-6419) never enter the panel, so 124 entities are removed from it.
+
+Where the operating role moves within a group, the screen drops an entity for some years only:
+la Caixa from 2011 and CaixaBank (then Criteria CaixaCorp) in 2008-2010, CECA from 2012 and
+Cecabank in 2011, and Patria Bank RO11447021 in 2016, the overlap year of its merger. These drops
+are applied in `04_feature_engineering.ipynb` after the lags are built, on the target-year rows, so
+a kept row keeps its lag values. They remove 16 rows from each t-1 panel and 14 from each t-2 panel.
+The t-1 modelling panels hold **3,683 bank-years of 436 banks** (2005-2017), the t-2 panels 3,245
+bank-years of 419 banks (2006-2017). The clean and merged panels (`data/micro/clean/`,
+`data/merged/`) still carry those 18 bank-years, as only the modelling panels are screened by year.
 
 The thesis results were produced on the uncorrected sample; how much the non-banks weighed there is
 recorded in `AUDIT.md` (A2, A16, A17). Anyone rebuilding the extract can keep the NACE 641 search,

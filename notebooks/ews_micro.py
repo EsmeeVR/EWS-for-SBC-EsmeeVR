@@ -1,4 +1,7 @@
-"""Helpers for the micro and macro panel construction (notebooks 01 and 02)."""
+"""Helpers for the micro and macro panel construction (notebooks 01, 02 and 04)."""
+from pathlib import Path
+from typing import Literal
+
 import numpy as np
 import pandas as pd
 
@@ -108,3 +111,58 @@ def rebuild_ratios(panel, raw_missing, bound_rejected, own_levels, bounds, ratio
             "kept_rebuilt_fails_bound": int((candidate & own & ~valid).sum()),
         })
     return out, pd.DataFrame(rows)
+
+
+# Entity screen (spec 4.4): data/micro/entity_screen.csv lists every entity action of the 01-12 screen.
+# `drop` rows are removed entirely in NB01 section 4b; `drop_years` rows are removed in NB04 from the
+# target-year rows after the lags are built, so a kept row keeps its lag values.
+SCREEN_COLUMNS = ["bank_id", "name", "action", "years", "reason", "source"]
+SCREEN_ACTIONS = {"drop", "drop_years"}
+
+
+def load_entity_screen(path: Path) -> pd.DataFrame:
+    """Read and validate the entity screen; adds `year_from`/`year_to` (NaN for whole-entity drops)."""
+    screen = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8")
+    if list(screen.columns) != SCREEN_COLUMNS:
+        raise ValueError(f"entity screen columns {list(screen.columns)} != {SCREEN_COLUMNS}")
+    bad = set(screen["action"]) - SCREEN_ACTIONS
+    if bad:
+        raise ValueError(f"unknown entity screen action(s): {sorted(bad)}")
+    if not screen["bank_id"].is_unique:
+        raise ValueError("entity screen has a bank_id more than once")
+    is_years = screen["action"] == "drop_years"
+    if (screen.loc[is_years, "years"] == "").any() or (screen.loc[~is_years, "years"] != "").any():
+        raise ValueError("`years` must be set for drop_years rows and empty for drop rows")
+    span = screen["years"].str.extract(r"^(\d{4})-(\d{4})$").astype(float)
+    if span[is_years].isna().any().any():
+        raise ValueError("`years` must look like 2011-2017")
+    screen["year_from"], screen["year_to"] = span[0], span[1]
+    if (screen["year_from"] > screen["year_to"]).any():
+        raise ValueError("`years` range runs backwards")
+    return screen
+
+
+def apply_entity_screen(df: pd.DataFrame, screen: pd.DataFrame, which: Literal["entity", "years"],
+                        id_col="bank_id", time_col="year") -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Remove the rows the screen marks; returns (filtered frame, log of removed id/year rows).
+
+    which="entity" applies the `drop` rows (every year of the entity), which="years" the `drop_years`
+    rows (only the target years in the range, inclusive). The log carries the screen's name, action
+    and reason next to each removed (id, year) row.
+    """
+    if which not in ("entity", "years"):
+        raise ValueError(f"which must be 'entity' or 'years', not {which!r}")
+    action = "drop" if which == "entity" else "drop_years"
+    rules = screen.loc[screen["action"] == action]
+    hit = pd.Series(False, index=df.index)
+    for r in rules.itertuples(index=False):
+        mask = df[id_col] == r.bank_id
+        if action == "drop_years":
+            lo, hi = (int(y) for y in r.years.split("-"))
+            mask &= df[time_col].between(lo, hi)
+        hit |= mask
+    log = (df.loc[hit, [id_col, time_col]]
+           .merge(rules[["bank_id", "name", "action", "reason"]].rename(columns={"bank_id": id_col}),
+                  on=id_col, how="left")
+           .sort_values([id_col, time_col]).reset_index(drop=True))
+    return df.loc[~hit].copy(), log

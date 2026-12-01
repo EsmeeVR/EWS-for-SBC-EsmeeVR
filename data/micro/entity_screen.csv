@@ -1,0 +1,48 @@
+bank_id,name,action,years,reason,source
+NL31020744,"OIKOCREDIT, ECUMENICAL DEVELOPMENT CO-OPERATIVE SOCIETY U.A.",drop,,"no EU credit-institution licence in the data years; AFM approved a prospectus only, no banking licence found",https://www.oikocredit.org/en/important-legal-information
+CZ00025500,RMS MEZZANINE,drop,,"no EU credit-institution licence in the data years; non-bank financier, no CNB licence found",https://www.pse.cz/en/detail/CS0008416251
+EE90006012,THE ENTERPRISE AND INNOVATION FOUNDATION,drop,,no EU credit-institution licence in the data years; state guarantee/lending foundation (KredEx),https://static.eurofound.europa.eu/covid19db/cases/EE-2020-13_347.html
+FR388271298,VERNER INVESTISSEMENTS,drop,,"no EU credit-institution licence in the data years; holding of Exane, an investment firm",https://group.bnpparibas/communique-de-presse/partenariat-exane-bnp-paribas-domaine-l-intermediation-actions-europeennes-concretise
+LV000307459,AS REVERTA,drop,,no EU credit-institution licence in the data years; licence surrendered 03-2012,https://en.wikipedia.org/wiki/Reverta ; https://globenewswire.com/news-release/2012/05/14/263264/0/en/Reverta-Repays-EUR-25-2-Million-to-National-Treasury-Ahead-of-Schedule.html
+NL34337928,OOSTHAVEN B.V.,drop,,no EU credit-institution licence in the data years; no record of a bank found,https://www.liza.nl/en/29024958/oosthaven-management
+FR389585233,CHANGEUR FRANCE INTERNATIONAL SA,drop,,no EU credit-institution licence in the data years; REGAFI: no banking activity (checked by Esmée 01-12),REGAFI (https://www.regafi.fr)
+FR642041768,LOCINDUS S.A.,drop,,"no EU credit-institution licence in the data years; société financière before 2014, société de financement after, never an EU credit institution",https://echanges.dila.gouv.fr/OPENDATA/AMF/CNS/2016/03/FCCNS143148_20160330.pdf
+NL34037174,PROMSVYAZ CAPITAL,drop,,not domestic to the filing country; Dutch holding of a Russian bank,https://www.opensanctions.org/entities/lei-5493006KM0I2FEDV7Z06
+IE585903,BANK OF CYPRUS HOLDINGS PUBLIC LIMITED COMPANY,drop,,not domestic to the filing country; Irish holding of a Cypriot bank,spec 4.4 (no Appendix A entry)
+RO4315966,CREDIT EUROPE BANK N.V. AMSTERDAM BUCHAREST BRANCH,drop,,not domestic to the filing country; Romanian branch of a Dutch bank,spec 4.4 (no Appendix A entry)
+FRFEB39826,CREDIT MUTUEL (COMBINED - IFRS),drop,,"double count: holding or aggregate, its operating banks are in the sample",group structure; spec 4.4
+FR588505354,CAISSE FEDERALE DE CREDIT MUTUEL,drop,,"double count: holding or aggregate, its operating banks are in the sample",group structure; spec 4.4
+FR355801929,BANQUE FEDERATIVE DU CREDIT MUTUEL,drop,,"double count: holding or aggregate, its operating banks are in the sample",group structure; spec 4.4
+FR784608416,CREDIT AGRICOLE SA,drop,,"double count: holding or aggregate, its operating banks are in the sample",group structure; spec 4.4
+FR493455042,BPCE SA,drop,,"double count: holding or aggregate, its operating banks are in the sample",group structure; spec 4.4
+NL08012222,RABO VASTGOEDGROEP HOLDING N.V.,drop,,"double count: holding or aggregate, its operating banks are in the sample; consolidated FGH Bank, double count with Rabobank",https://www.rabobank.nl/en/about-us/organization/subsidiaries-and-affiliates
+FR456504851,CREDIT DU NORD SA,drop,,"double count: subsidiary, the parent is the operating bank; parent: Societe Generale",group structure; spec 4.4
+IT04377700150,BANCA IMI SPA,drop,,"double count: subsidiary, the parent is the operating bank; parent: Intesa Sanpaolo",group structure; spec 4.4
+IT00774500151,CREDITO ARTIGIANO,drop,,"double count: subsidiary, the parent is the operating bank; parent: Credito Valtellinese",group structure; spec 4.4
+IT01564560900,BANCO DI SARDEGNA SPA,drop,,"double count: subsidiary, the parent is the operating bank; parent: BPER",group structure; spec 4.4
+IT03034840169,BANCA POPOLARE DI BERGAMO SPA,drop,,"double count: subsidiary, the parent is the operating bank; parent: UBI",group structure; spec 4.4
+DK10519608,NYKREDIT BANK A/S,drop,,"double count: subsidiary, the parent is the operating bank; parent: Nykredit Realkredit",group structure; spec 4.4
+DK13399174,REALKREDIT DANMARK A/S,drop,,"double count: subsidiary, the parent is the operating bank; parent: Danske Bank",group structure; spec 4.4
+PT501898417,CAIXA - BANCO DE INVESTIMENTO SA,drop,,"double count: subsidiary, the parent is the operating bank; parent: Caixa Geral de Depositos",group structure; spec 4.4
+HU12715574,OTP MORTGAGE BANK,drop,,"double count: subsidiary, the parent is the operating bank; parent: OTP Bank",group structure; spec 4.4
+DEFEB48600,DB PRIVAT- UND FIRMENKUNDENBANK AG,drop,,"double count: subsidiary, the parent is the operating bank; parent: Deutsche Bank",group structure; spec 4.4
+NL30049557,FGH BANK NV,drop,,"double count: subsidiary, the parent is the operating bank; parent: Rabobank",group structure; spec 4.4
+FI09156191,ETELA-KARJALAN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI08220294,KESKI-SUOMEN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI21744500,POHJOIS-KARJALAN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI01583762,LANSI-KYMEN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI01528245,YLA-PIRKANMAAN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI01322335,EURAN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI01646858,KANGASNIEMEN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI02130060,KOSKEN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI01443794,SASTAMALAN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI01574997,VALKEAKOSKEN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI01865487,LIMINGAN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI01571593,AKAAN SEUDUN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI01000483,ASKOLAN OSUUSPANKKI,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+FI15152269,OSUUSPANKKI KANTRISALO,drop,,"double count: local OP bank, the combined OP Financial Group is kept",group structure; spec 4.4
+ESA08663619,"CAIXABANK, S.A.",drop_years,2008-2010,"double count by year: operating role moves; Criteria CaixaCorp, a subsidiary of la Caixa, to 2010",group structure; spec 4.4
+ESG58899998,FUNDACION BANCARIA CAIXA D ESTALVIS I PENSIONS DE BARCELONA,drop_years,2011-2017,double count by year: operating role moves; CaixaBank is the operating bank from 2011,group structure; spec 4.4
+ESG28206936,CONFEDERACION ESPANOLA DE CAJAS DE AHORROS - CECA,drop_years,2012-2017,double count by year: operating role moves; Cecabank is the operating bank from 2012,group structure; spec 4.4
+ESA86436011,CECABANK SA,drop_years,2011-2011,double count by year: operating role moves; CECA is the operating bank up to 2011,group structure; spec 4.4
+RO11447021,PATRIA BANK S.A.,drop_years,2016-2016,double count by year: operating role moves; overlap year of the merger with RO4786360,group structure; spec 4.4

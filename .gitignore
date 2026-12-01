@@ -4,9 +4,11 @@
 # derived from it at bank level is committed. See DATA.md for how to reproduce
 # the extract with an institutional licence.
 #
-# The rule is simple: if a file has a bank_id column, it stays out.
+# The rule is simple: if a file has a bank_id column, it stays out. One exception: the entity screen
+# (spec 4.4) holds only entity ids, names, actions and their reasons, no data, and is committed.
 # ---------------------------------------------------------------------------
-data/micro/
+data/micro/*
+!data/micro/entity_screen.csv
 data/merged/
 data/engineered/
 data/individual_merges/merged/parquet_saves/micro_individual_merges/
