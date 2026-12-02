@@ -10,7 +10,7 @@ the supervisors.
 
 | Commit | Audit ID | What changed |
 |---|---|---|
-| `1eff4ec` | A59 (new) | `panel_impute` wrote imputed values back to the wrong rows after sorting. Observed values now stay on their own rows; NB01 asserts that every observed cell is unchanged after imputation, in both sets. |
+| `1eff4ec` | A60 (new; the commit message says A59) | `panel_impute` wrote imputed values back to the wrong rows after sorting. Observed values now stay on their own rows; NB01 asserts that every observed cell is unchanged after imputation, in both sets. |
 | `4133b1e` | A8 | Bank panel: within-bank forward fill, then the within-year median. No interpolation and no within-bank mean, so no later value of the same bank is used. Macro (NB02 `interpolate_levels`): within-country forward fill. |
 | `09d967a` | A20 | Imputed ratio cells that are missing because the data are missing are rebuilt from the bank's own level components (narrow form, spec 4.3). Cells removed by a domain bound are never rebuilt; a rebuilt value must pass the same bound. |
 | `d024861`, `7aa19ef` | A2, A17 | Entity screen under the EU credit-institution rule (spec 4.4): `data/micro/entity_screen.csv`, 47 actions on a closed list, each with a reason and a source. NB16 applies the year-specific drops, so the descriptives describe the modelling sample. |
@@ -133,7 +133,7 @@ year 2007); see `outputs/compare/v2-seed42/report.md`.
 
 ### Attribution to the fixes
 
-- **Macro configuration** (macro features only, on bank-year rows). A59, A8 (bank) and A20 change only
+- **Macro configuration** (macro features only, on bank-year rows). A60, A8 (bank) and A20 change only
   bank-level variables, and the A8 macro change lies outside the sample (see Macro data). The only fix
   that changes what the macro configuration sees is the **entity screen** (A2/A17), through the rows:
   which banks, and so how many bank-years per country-year, enter training and test. The imputation
@@ -141,7 +141,7 @@ year 2007); see `outputs/compare/v2-seed42/report.md`.
   (+5.5%), 11a rt1 (-2.3%), 11c baseline (+6.1%) and 11d baseline (+2.6%), and the flagged small macro
   shift in 11c rt1, come from the entity screen, including the re-tuned hyperparameters that follow
   from the changed rows.
-- **Micro and integrated configurations.** All four fixes touch the bank-level inputs (A59, A8 bank,
+- **Micro and integrated configurations.** All four fixes touch the bank-level inputs (A60, A8 bank,
   A20 and the entity screen), in both indicator sets. No single fix can be named by logic. Every claim
   change above involves the micro or the integrated mean, so each of them could come from any of the
   four fixes, alone or together. Naming the responsible fix needs staged reruns of the fix commits
