@@ -165,11 +165,24 @@ are in `outputs/economic/` (definitions in `README.txt` there), one file per ana
 For lag 2 (11c, 11d), E3 covers 2012 only, because 2011 has no stored predecessor year for the
 threshold.
 
-## R&R: pending (re-run in progress)
+## R&R (crisis-definition check), seed 42
 
-The four Reinhart-Rogoff notebooks (rr11a_RR, rr11a_LViso, rr11b_RR, rr11b_LViso) were interrupted and
-are being re-run (`--from rr11a_RR`). Their results in `outputs/results/rr/` are not part of this
-comparison and come in a later commit.
+The first attempt of rr11a_RR stopped after 1,037 minutes with an interrupted MLP fit (most likely the
+machine slept and the 6-hour per-cell wall-clock timeout fired). Re-run with `--from rr11a_RR` on
+02-12-2026: all four notebooks completed in 0.59 h (log `outputs/run_logs/v2_seed42_rr_resume.log`).
+
+Mean AUROC over the six models (lr_no_dummies left out), matched sample; R&R labels on 2010-2014,
+L&V labels on the same rows 2010-2012. The old values reproduce the 15-11 R&R report.
+
+| Set | Labels | Old (mi / ma / in) | New (mi / ma / in) | Order old | Order new |
+|---|---|---|---|---|---|
+| Baseline (11a) | R&R | 0.800 / 0.760 / 0.773 | 0.806 / 0.755 / 0.752 | mi > in > ma | mi > ma > in |
+| Baseline (11a) | L&V | 0.726 / 0.676 / 0.704 | 0.712 / 0.700 / 0.685 | mi > in > ma | mi > ma > in |
+| Extended (11b) | R&R | 0.788 / 0.786 / 0.800 | 0.807 / 0.793 / 0.816 | in > mi > ma | in > mi > ma |
+| Extended (11b) | L&V | 0.692 / 0.742 / 0.709 | 0.710 / 0.702 / 0.705 | ma > in > mi | mi > in > ma |
+
+In the baseline set micro ranks first under both definitions in seed 42, as before. Which fix drives
+the changes needs the staged reruns (same four candidates as above).
 
 ## Next
 
