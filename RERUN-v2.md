@@ -54,8 +54,12 @@ In `r_loans_dep`, 4 rebuilt values failed the bound and fell back to the forward
 
 The A8 macro change moves two series only: `RXF11FX_REVS` and `fx_g` for Luxembourg in 1998 to 2001
 (1998-1999 in the clean macro file, 1999-2001 in the lagged country-level merges). These years lie
-before the bank sample (2004 onwards). Every cell of 12a, 12a_gran, 12b and 12b_gran is identical to
-the old run, which also shows that the pipeline is deterministic for unchanged inputs.
+before the bank sample (2004 onwards), so 11a-11d, whose macro data start in 2004, are unaffected.
+They do lie inside the training data of 12b, whose extended macro panel starts in 1995. In 12b, 58 of
+84 cells changed (18 with a change in AUROC, from -0.083 to +0.140, for example XGBoost 2010 +0.140;
+configuration means +0.001 for macro_standalone and -0.004 for rt1). These 12b deltas are attributed
+to A8 (macro). The cells of 12a (60), 12a_gran (30) and 12b_gran (30) are identical to the old run,
+which also shows that the pipeline is deterministic for unchanged inputs.
 
 ## How it was run
 
@@ -69,7 +73,7 @@ py -3.12 tools/economic_attribution.py --run . --out outputs/economic
 ## Comparison with `final-2026-09`
 
 Full report: `outputs/compare/v2-seed42/report.md` (cell level in `cells.csv`). On the pipeline's own
-windows: 594 cells compared, 146 identical (all macro-only, 12a/12b), 448 changed; 34 claim changes
+windows: 594 cells compared, 146 identical (all macro-only: 12a, 12a_gran and 12b_gran in full, 26 of 84 cells in 12b), 448 changed; 34 claim changes
 and 14 configuration means that moved by 0.01 or more. That report uses 2010-2012 for 11a and 11b
 baseline_t1, the window of the old run.
 
@@ -128,13 +132,15 @@ Count: 7 of 24 means are the same at two decimals, 5 are small (flagged), 12 are
 | 11d baseline_t1 | macro > integrated > micro to micro > macro > integrated | 1/6 to 1/6 (decision tree, then random forest) | decision tree: integrated to micro; MLP: macro to micro; random forest: macro to integrated; XGBoost: macro to micro |
 | 11d rt1 | integrated > macro > micro to integrated > micro > macro | 3/6 to 2/6 | XGBoost: integrated to macro |
 
+Note: compare_runs also lists "logistic_regression micro to macro" for 11d rt1. It comes from a 1.000/1.000 tie in the old run (macro and micro both 1.000 on 2011-2012), a tie-break artefact.
+
 The pipeline-window report also lists claim changes for rt2a and rt2b (pre-crisis relabelling, test
 year 2007); see `outputs/compare/v2-seed42/report.md`.
 
 ### Attribution to the fixes
 
 - **Macro configuration** (macro features only, on bank-year rows). A60, A8 (bank) and A20 change only
-  bank-level variables, and the A8 macro change lies outside the sample (see Macro data). The only fix
+  bank-level variables, and the A8 macro change lies outside the bank sample (see Macro data; it does move 12b). The only fix
   that changes what the macro configuration sees is the **entity screen** (A2/A17), through the rows:
   which banks, and so how many bank-years per country-year, enter training and test. The imputation
   fixes fill values and do not change the row count. By logic, the macro shifts in 11a baseline

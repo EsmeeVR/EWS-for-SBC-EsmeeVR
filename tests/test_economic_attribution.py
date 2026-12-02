@@ -1,7 +1,9 @@
 import pandas as pd
 import pytest
 
-from economic_attribution import attach_ids
+from pathlib import Path
+
+from economic_attribution import attach_ids, run_label
 
 
 def _ids(crisis):
@@ -204,3 +206,8 @@ def test_false_alarm_profile_attached():
     assert r.loc["BBB", "n_models_flagging"] == 6 and r.loc["CCC", "n_models_flagging"] == 0
     assert r.loc["BBB", "top_up"] != "" or r.loc["BBB", "top_down"] != ""
     assert r.loc["CCC", "top_up"] == "" and r.loc["CCC", "top_down"] == ""
+
+
+def test_run_label_nonempty_for_relative_path(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert run_label(Path(".")) == tmp_path.name != ""

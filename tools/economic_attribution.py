@@ -413,6 +413,11 @@ def false_alarms(proba_store, ids, shap, panel, alphas=ALPHAS, spec="", variant=
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
+def run_label(run):
+    """Seed label of a run folder; resolved so that `--run .` gives the folder name."""
+    return Path(run).resolve().name
+
+
 def _load(runs, spec, variant, years):
     shaps, panel, paths = [], None, []
     for run in runs:
@@ -422,7 +427,7 @@ def _load(runs, spec, variant, years):
             return None, None, [f"{spec}: skipped, missing {sp if not sp.exists() else pp}"]
         sv = pd.read_parquet(sp)
         sv = sv[(sv.variant == variant) & sv.test_year.isin(years)].copy()
-        sv["seed"] = run.name
+        sv["seed"] = run_label(run)
         shaps.append(sv)
         p = pd.read_parquet(pp)
         if panel is None:
@@ -452,14 +457,14 @@ def main(argv=None):
             res = run / f"outputs/results/{spec}"
             ids_path, ps_path = res / "test_ids.parquet", res / "proba_store_final.pkl"
             if not (ids_path.exists() and ps_path.exists()):
-                notes.append(f"{spec} {run.name}: E3 skipped, no {ids_path if not ids_path.exists() else ps_path} "
+                notes.append(f"{spec} {run_label(run)}: E3 skipped, no {ids_path if not ids_path.exists() else ps_path} "
                              "(a run from before the identifiers were saved cannot be matched to countries)")
                 continue
             with open(ps_path, "rb") as fh:
                 store = pickle.load(fh)
             store = {k: v for k, v in store.items() if int(k[2]) in a.years or int(k[2]) + 1 in a.years}
             ids = pd.read_parquet(ids_path)
-            run_shap = None if shap is None else shap[shap.seed == run.name]
+            run_shap = None if shap is None else shap[shap.seed == run_label(run)]
             rf = None
             if run_shap is not None:
                 macro_f = [c[5:] for c in _shap_cols(run_shap[run_shap.feature_set == "macro"])]
@@ -468,11 +473,11 @@ def main(argv=None):
             cnt = false_alarms(store, ids, run_shap, panel, alphas=a.alphas, spec=spec, variant=a.variant,
                                rank_features=rf)
             cnt = cnt[cnt.year.isin(a.years)]
-            cnt.insert(0, "seed", run.name)
+            cnt.insert(0, "seed", run_label(run))
             e3_counts.append(cnt)
             th = e3_thresholds(store, a.alphas, a.variant)
             th = th[th.year.isin(a.years)]
-            th.insert(0, "seed", run.name)
+            th.insert(0, "seed", run_label(run))
             th.insert(1, "spec", spec)
             e3_taus.append(th)
             if run_shap is not None:
@@ -484,7 +489,7 @@ def main(argv=None):
                     for al, ga in g.groupby("alpha"):
                         pr = false_alarm_profiles(ga, s, panel, rank_features=(rf or {}).get(cfg))
                         if len(pr):
-                            for i, (col, v) in enumerate([("seed", run.name), ("alpha", al),
+                            for i, (col, v) in enumerate([("seed", run_label(run)), ("alpha", al),
                                                           ("spec", spec), ("config", cfg)]):
                                 pr.insert(i, col, v)
                             e3_profiles.append(pr)

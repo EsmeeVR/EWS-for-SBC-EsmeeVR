@@ -66,7 +66,8 @@ def test_load_rejects_unknown_action(tmp_path):
 
 def test_no_double_years_after_screen():
     screen = load_entity_screen(SCREEN)
-    # the years each entity reports in the corrected panel (NB01 after section 4b, 01-12)
+    # stylised coverage (contiguous spans); the real RO11447021 panel has 2011, 2013, 2015, 2016 only.
+    # What matters here is the 2016 overlap row, which the screen must drop
     coverage = {LA_CAIXA: (2005, 2017), CAIXABANK: (2008, 2017), CECA: (2005, 2017),
                 CECABANK: (2011, 2017), PATRIA_OLD: (2011, 2016), PATRIA_NEW: (2016, 2017)}
     rows = [(b, y) for b, (lo, hi) in coverage.items() for y in range(lo, hi + 1)]
