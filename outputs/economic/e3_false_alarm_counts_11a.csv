@@ -1,0 +1,271 @@
+seed,alpha,spec,config,country,year,n_models_flagging,n_models,models_flagging,n_banks,mean_proba_median,tau_median,top_up,top_down
+,0.7,11a,integrated,CZE,2011,5,6,logistic_regression random_forest mlp decision_tree lightgbm,7,0.27781167007571445,0.057463384769048886,,p_nim r_dep_liab x_ib_liab
+,0.7,11a,integrated,ROU,2011,5,6,logistic_regression random_forest mlp decision_tree lightgbm,4,0.4621302164638993,0.057463384769048886,,p_nim r_dep_liab x_ib_liab
+,0.7,11a,integrated,POL,2011,4,6,logistic_regression mlp decision_tree lightgbm,11,0.39577455321987953,0.057463384769048886,p_roe,p_nim r_dep_liab x_ib_liab
+,0.7,11a,integrated,BGR,2011,3,6,logistic_regression mlp decision_tree,3,0.22419474985265786,0.057463384769048886,p_roe,p_nim x_ib_liab l_loans
+,0.7,11a,integrated,DEU,2011,3,6,logistic_regression mlp decision_tree,13,0.1942451544977989,0.057463384769048886,r_dep_liab x_ib_liab l_assets,r_loans_assets
+,0.7,11a,integrated,DNK,2011,3,6,logistic_regression mlp decision_tree,12,0.20971759836383874,0.057463384769048886,p_roe p_roa x_loans_gross,p_nim l_assets l_loans
+,0.7,11a,integrated,EST,2011,3,6,logistic_regression mlp decision_tree,3,0.21915293945821535,0.057463384769048886,p_roe p_roa r_loans_assets,l_assets l_loans x_ib_liab
+,0.7,11a,integrated,FIN,2011,3,6,logistic_regression mlp decision_tree,6,0.13133779384889885,0.057463384769048886,p_nim p_roe p_roa,x_ib_liab l_assets l_loans
+,0.7,11a,integrated,FRA,2011,3,6,logistic_regression mlp decision_tree,79,0.14539752414353468,0.057463384769048886,r_dep_liab p_nim x_ib_liab,c_eqratio inc_op c_leverage
+,0.7,11a,integrated,HRV,2011,3,6,logistic_regression mlp decision_tree,5,0.10350510055464565,0.057463384769048886,p_roe,p_nim x_ib_liab c_eqratio
+,0.7,11a,integrated,ITA,2011,3,6,logistic_regression mlp decision_tree,25,0.13437771390056547,0.057463384769048886,p_nim l_loans p_roa,c_leverage inc_op
+,0.7,11a,integrated,LTU,2011,3,6,logistic_regression mlp decision_tree,3,0.088226248733678,0.057463384769048886,p_roe p_roa,l_assets x_ib_liab l_loans
+,0.7,11a,integrated,NLD,2011,3,6,logistic_regression mlp decision_tree,14,0.22338102714093558,0.057463384769048886,p_nim p_roe c_eqratio,x_ib_liab l_loans r_dep_liab
+,0.7,11a,integrated,SVK,2011,3,6,logistic_regression mlp decision_tree,6,0.05814193908684189,0.057463384769048886,,p_nim x_ib_liab r_dep_liab
+,0.7,11a,integrated,SWE,2011,3,6,logistic_regression mlp decision_tree,7,0.19684133983704577,0.057463384769048886,r_dep_liab p_nim l_loans,x_ib_liab r_cti
+,0.7,11a,integrated,ITA,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,35,0.2691780527425834,0.05459589237622572,p_roe l_loans p_roa,l_assets inc_op x_ib_liab
+,0.7,11a,integrated,NLD,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,14,0.51847970114505,0.05459589237622572,p_roe p_nim p_roa,inc_op r_cti r_loans_assets
+,0.7,11a,integrated,SWE,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,8,0.2218266460572175,0.05459589237622572,r_dep_liab c_leverage inc_op,l_loans p_nim c_eqratio
+,0.7,11a,integrated,DEU,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,15,0.698450210245273,0.05459589237622572,l_assets p_roe c_eqratio,inc_op c_leverage r_dep_liab
+,0.7,11a,integrated,DNK,2012,5,6,logistic_regression random_forest xgboost decision_tree lightgbm,15,0.3883427971885318,0.05459589237622572,p_roe p_roa c_leverage,l_assets p_nim x_ib_liab
+,0.7,11a,integrated,SVK,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,6,0.4219010521968206,0.05459589237622572,inc_op c_leverage,p_nim l_assets r_dep_liab
+,0.7,11a,integrated,EST,2012,4,6,random_forest xgboost decision_tree lightgbm,4,0.16842923967206422,0.05459589237622572,r_loans_assets,l_assets x_ib_liab x_dep
+,0.7,11a,integrated,FIN,2012,4,6,random_forest xgboost decision_tree lightgbm,9,0.17616454906752474,0.05459589237622572,p_roe p_nim r_dep_liab,l_assets x_ib_liab c_leverage
+,0.7,11a,integrated,FRA,2012,3,6,logistic_regression xgboost decision_tree,86,0.33486790416529494,0.05459589237622572,p_roe p_nim c_leverage,c_eqratio l_assets r_cti
+,0.7,11a,integrated,HRV,2012,3,6,xgboost decision_tree lightgbm,5,0.00301924799903334,0.05459589237622572,p_roe inc_op,p_nim c_eqratio l_assets
+,0.7,11a,integrated,POL,2012,3,6,xgboost decision_tree lightgbm,14,0.000849012815625764,0.05459589237622572,inc_op,p_nim x_ib_liab l_assets
+,0.7,11a,integrated,BGR,2012,2,6,xgboost decision_tree,9,0.13111197255797263,0.05459589237622572,,
+,0.7,11a,integrated,CZE,2012,2,6,xgboost decision_tree,7,0.0002718449120672807,0.05459589237622572,,
+,0.7,11a,integrated,LTU,2012,2,6,xgboost decision_tree,4,8.830881081506659e-06,0.05459589237622572,,
+,0.7,11a,integrated,ROU,2012,2,6,xgboost decision_tree,4,3.756127302548665e-05,0.05459589237622572,,
+,0.7,11a,macro,CZE,2011,5,6,logistic_regression random_forest mlp decision_tree lightgbm,7,0.2449763814669081,0.02627965505056134,reer_g LUR NGDP_RPCH,NGDPD RXF11FX_REVS PCPIPCH
+,0.7,11a,macro,POL,2011,5,6,logistic_regression xgboost mlp decision_tree lightgbm,11,0.4062030659792708,0.02627965505056134,reer_g fx_g BIS_REER,LUR RXF11FX_REVS BCA_NGDPD
+,0.7,11a,macro,ROU,2011,5,6,logistic_regression random_forest mlp decision_tree lightgbm,4,0.49943673348885564,0.02627965505056134,NGDP_RPCH reer_g PCPIPCH,NGDPD LUR RXF11FX_REVS
+,0.7,11a,macro,BGR,2011,3,6,logistic_regression mlp decision_tree,3,0.16524772202970256,0.02627965505056134,PCPIPCH,reer_g NGDPD BIS_REER
+,0.7,11a,macro,DEU,2011,3,6,logistic_regression mlp decision_tree,13,0.11517943629797579,0.02627965505056134,NGDPD LUR BCA_NGDPD,reer_g NGDP_RPCH PCPIPCH
+,0.7,11a,macro,DNK,2011,3,6,logistic_regression mlp decision_tree,12,0.04620665722900325,0.02627965505056134,LUR NGDP_RPCH BCA_NGDPD,reer_g RXF11FX_REVS NGDPD
+,0.7,11a,macro,EST,2011,3,6,logistic_regression mlp decision_tree,3,0.13952948983080293,0.02627965505056134,PCPIPCH RXF11FX_REVS BCA_NGDPD,reer_g LUR NGDPD
+,0.7,11a,macro,FIN,2011,3,6,logistic_regression mlp decision_tree,6,0.022309967069110304,0.02627965505056134,RXF11FX_REVS fx_g BCA_NGDPD,reer_g LUR NGDPD
+,0.7,11a,macro,FRA,2011,3,6,logistic_regression mlp decision_tree,79,0.05184707226570022,0.02627965505056134,NGDPD BCA_NGDPD NGDP_RPCH,reer_g LUR PCPIPCH
+,0.7,11a,macro,HRV,2011,3,6,logistic_regression mlp decision_tree,5,0.0826041786816233,0.02627965505056134,NGDP_RPCH,reer_g PCPIPCH LUR
+,0.7,11a,macro,ITA,2011,3,6,logistic_regression mlp decision_tree,25,0.030987520134936615,0.02627965505056134,NGDPD NGDP_RPCH,reer_g LUR PCPIPCH
+,0.7,11a,macro,LTU,2011,3,6,logistic_regression mlp decision_tree,3,0.035479510868826857,0.02627965505056134,NGDP_RPCH RXF11FX_REVS BCA_NGDPD,reer_g PCPIPCH LUR
+,0.7,11a,macro,NLD,2011,3,6,logistic_regression mlp decision_tree,14,0.09349525118060645,0.02627965505056134,NGDP_RPCH LUR BCA_NGDPD,reer_g PCPIPCH BIS_REER
+,0.7,11a,macro,SVK,2011,3,6,logistic_regression mlp decision_tree,6,0.08683460986764625,0.02627965505056134,RXF11FX_REVS,reer_g NGDP_RPCH LUR
+,0.7,11a,macro,SWE,2011,3,6,logistic_regression mlp decision_tree,7,0.09567383846190095,0.02627965505056134,reer_g BIS_REER BCA_NGDPD,NGDP_RPCH RXF11FX_REVS LUR
+,0.7,11a,macro,SWE,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,8,0.48426528649260014,0.06515643405059214,BIS_REER reer_g BCA_NGDPD,PCPIPCH RXF11FX_REVS fx_g
+,0.7,11a,macro,DEU,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,15,0.7977786988439144,0.06515643405059214,NGDPD PCPIPCH BCA_NGDPD,reer_g RXF11FX_REVS NGDP_RPCH
+,0.7,11a,macro,DNK,2012,5,6,logistic_regression random_forest xgboost decision_tree lightgbm,15,0.4411130299280047,0.06515643405059214,PCPIPCH BCA_NGDPD NGDP_RPCH,reer_g RXF11FX_REVS NGDPD
+,0.7,11a,macro,NLD,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,14,0.3842800720308527,0.06515643405059214,PCPIPCH NGDP_RPCH NGDPD,reer_g LUR fx_g
+,0.7,11a,macro,BGR,2012,4,6,random_forest xgboost decision_tree lightgbm,9,0.008293430998668387,0.06515643405059214,reer_g PCPIPCH BCA_NGDPD,NGDPD LUR RXF11FX_REVS
+,0.7,11a,macro,CZE,2012,4,6,random_forest xgboost decision_tree lightgbm,7,0.000322451737469048,0.06515643405059214,reer_g NGDP_RPCH LUR,NGDPD RXF11FX_REVS fx_g
+,0.7,11a,macro,EST,2012,4,6,random_forest xgboost decision_tree lightgbm,4,0.12341247491279303,0.06515643405059214,RXF11FX_REVS fx_g reer_g,NGDP_RPCH LUR NGDPD
+,0.7,11a,macro,FIN,2012,4,6,random_forest xgboost decision_tree lightgbm,9,0.1598715740481901,0.06515643405059214,PCPIPCH RXF11FX_REVS LUR,NGDPD reer_g NGDP_RPCH
+,0.7,11a,macro,FRA,2012,4,6,logistic_regression random_forest xgboost decision_tree,86,0.1563041239886235,0.06515643405059214,NGDPD PCPIPCH BCA_NGDPD,reer_g LUR RXF11FX_REVS
+,0.7,11a,macro,HRV,2012,4,6,random_forest xgboost decision_tree lightgbm,5,0.0002853608558319649,0.06515643405059214,NGDP_RPCH,RXF11FX_REVS NGDPD reer_g
+,0.7,11a,macro,ITA,2012,4,6,random_forest xgboost decision_tree lightgbm,35,0.16859972308931787,0.06515643405059214,NGDP_RPCH NGDPD PCPIPCH,LUR RXF11FX_REVS fx_g
+,0.7,11a,macro,SVK,2012,4,6,random_forest xgboost decision_tree lightgbm,6,0.3607419169018353,0.06515643405059214,RXF11FX_REVS reer_g fx_g,NGDPD LUR BIS_REER
+,0.7,11a,macro,POL,2012,3,6,random_forest decision_tree lightgbm,14,7.96381719972841e-05,0.06515643405059214,PCPIPCH NGDPD,NGDP_RPCH RXF11FX_REVS reer_g
+,0.7,11a,macro,LTU,2012,1,6,decision_tree,4,7.216610547340077e-06,0.06515643405059214,,
+,0.7,11a,macro,ROU,2012,1,6,decision_tree,4,3.401958505423244e-05,0.06515643405059214,,
+,0.7,11a,micro,DEU,2011,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,13,0.46539823435774785,0.2627663021499006,x_ib_liab x_dep p_roe,r_loans_assets inc_op r_dep_liab
+,0.7,11a,micro,SWE,2011,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,7,0.4580011113074672,0.2627663021499006,p_roe p_nim x_dep,r_dep_liab c_eqratio r_cti
+,0.7,11a,micro,DNK,2011,5,6,logistic_regression random_forest xgboost mlp decision_tree,12,0.3736947598686127,0.2627663021499006,p_roe p_roa r_dep_liab,x_ib_liab r_loans_assets l_assets
+,0.7,11a,micro,FRA,2011,5,6,logistic_regression random_forest xgboost mlp decision_tree,79,0.46182411945552565,0.2627663021499006,x_ib_liab p_roe inc_op,p_nim r_cti x_dep
+,0.7,11a,micro,ITA,2011,5,6,logistic_regression random_forest xgboost mlp decision_tree,25,0.4697955278299175,0.2627663021499006,p_roa c_eqratio x_dep,inc_op r_cti inc_nii
+,0.7,11a,micro,LTU,2011,5,6,random_forest xgboost mlp decision_tree lightgbm,3,0.3726997845671609,0.2627663021499006,p_roa r_dep_liab r_loans_assets,x_ib_liab x_dep l_assets
+,0.7,11a,micro,NLD,2011,5,6,logistic_regression random_forest xgboost mlp decision_tree,14,0.4656290522981238,0.2627663021499006,inc_nii p_roa l_loans,x_ib_liab r_loans_assets c_eqratio
+,0.7,11a,micro,EST,2011,4,6,random_forest xgboost mlp decision_tree,3,0.31880566335002664,0.2627663021499006,r_dep_liab p_roe r_loans_assets,l_assets x_ib_liab x_loans_gross
+,0.7,11a,micro,FIN,2011,3,6,random_forest mlp decision_tree,6,0.21095957046780933,0.2627663021499006,p_nim p_roe p_roa,x_ib_liab l_assets c_eqratio
+,0.7,11a,micro,POL,2011,2,6,random_forest xgboost,11,0.263373154265226,0.2627663021499006,,
+,0.7,11a,micro,ROU,2011,2,6,random_forest mlp,4,0.21983482461448167,0.2627663021499006,,
+,0.7,11a,micro,BGR,2011,0,6,,3,0.061384857242283264,0.2627663021499006,,
+,0.7,11a,micro,CZE,2011,0,6,,7,0.11933303807402126,0.2627663021499006,,
+,0.7,11a,micro,HRV,2011,0,6,,5,0.1269685787564464,0.2627663021499006,,
+,0.7,11a,micro,SVK,2011,0,6,,6,0.06908177142905932,0.2627663021499006,,
+,0.7,11a,micro,DEU,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,15,0.44803944037775445,0.2670854644225425,p_roa x_ib_liab r_cti,inc_op r_loans_assets r_dep_liab
+,0.7,11a,micro,ITA,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,35,0.46209110711544876,0.2670854644225425,p_roa r_loans_assets r_dep_liab,l_assets inc_nii inc_op
+,0.7,11a,micro,FIN,2012,3,6,xgboost mlp decision_tree,9,0.35396737523780486,0.2670854644225425,p_roa p_roe p_nim,x_ib_liab l_assets l_loans
+,0.7,11a,micro,FRA,2012,3,6,xgboost mlp decision_tree,86,0.3751197406438025,0.2670854644225425,p_roa inc_op,p_nim x_dep r_cti
+,0.7,11a,micro,NLD,2012,3,6,xgboost mlp decision_tree,14,0.4207739544070502,0.2670854644225425,p_roa inc_nii x_loans_gross,x_ib_liab l_assets c_leverage
+,0.7,11a,micro,BGR,2012,2,6,mlp decision_tree,9,0.2306449036430676,0.2670854644225425,,
+,0.7,11a,micro,CZE,2012,2,6,mlp decision_tree,7,0.21096103829465992,0.2670854644225425,,
+,0.7,11a,micro,DNK,2012,2,6,mlp decision_tree,15,0.29580701392536835,0.2670854644225425,,
+,0.7,11a,micro,HRV,2012,2,6,mlp decision_tree,5,0.19463991642007633,0.2670854644225425,,
+,0.7,11a,micro,LTU,2012,2,6,mlp decision_tree,4,0.2283590338620714,0.2670854644225425,,
+,0.7,11a,micro,POL,2012,2,6,mlp decision_tree,14,0.22630286378949677,0.2670854644225425,,
+,0.7,11a,micro,ROU,2012,2,6,mlp decision_tree,4,0.15658377500196102,0.2670854644225425,,
+,0.7,11a,micro,SVK,2012,2,6,mlp decision_tree,6,0.09449524034733761,0.2670854644225425,,
+,0.7,11a,micro,SWE,2012,2,6,mlp decision_tree,8,0.3518643363106103,0.2670854644225425,,
+,0.7,11a,micro,EST,2012,1,6,decision_tree,4,0.09553896171839457,0.2670854644225425,,
+,0.8,11a,integrated,CZE,2011,5,6,logistic_regression random_forest mlp decision_tree lightgbm,7,0.27781167007571445,0.057463384769048886,,p_nim r_dep_liab x_ib_liab
+,0.8,11a,integrated,ROU,2011,5,6,logistic_regression random_forest mlp decision_tree lightgbm,4,0.4621302164638993,0.057463384769048886,,p_nim r_dep_liab x_ib_liab
+,0.8,11a,integrated,POL,2011,4,6,logistic_regression mlp decision_tree lightgbm,11,0.39577455321987953,0.057463384769048886,p_roe,p_nim r_dep_liab x_ib_liab
+,0.8,11a,integrated,BGR,2011,3,6,logistic_regression mlp decision_tree,3,0.22419474985265786,0.057463384769048886,p_roe,p_nim x_ib_liab l_loans
+,0.8,11a,integrated,DEU,2011,3,6,logistic_regression mlp decision_tree,13,0.1942451544977989,0.057463384769048886,r_dep_liab x_ib_liab l_assets,r_loans_assets
+,0.8,11a,integrated,DNK,2011,3,6,logistic_regression mlp decision_tree,12,0.20971759836383874,0.057463384769048886,p_roe p_roa x_loans_gross,p_nim l_assets l_loans
+,0.8,11a,integrated,EST,2011,3,6,logistic_regression mlp decision_tree,3,0.21915293945821535,0.057463384769048886,p_roe p_roa r_loans_assets,l_assets l_loans x_ib_liab
+,0.8,11a,integrated,FIN,2011,3,6,logistic_regression mlp decision_tree,6,0.13133779384889885,0.057463384769048886,p_nim p_roe p_roa,x_ib_liab l_assets l_loans
+,0.8,11a,integrated,FRA,2011,3,6,logistic_regression mlp decision_tree,79,0.14539752414353468,0.057463384769048886,r_dep_liab p_nim x_ib_liab,c_eqratio inc_op c_leverage
+,0.8,11a,integrated,HRV,2011,3,6,logistic_regression mlp decision_tree,5,0.10350510055464565,0.057463384769048886,p_roe,p_nim x_ib_liab c_eqratio
+,0.8,11a,integrated,ITA,2011,3,6,logistic_regression mlp decision_tree,25,0.13437771390056547,0.057463384769048886,p_nim l_loans p_roa,c_leverage inc_op
+,0.8,11a,integrated,LTU,2011,3,6,logistic_regression mlp decision_tree,3,0.088226248733678,0.057463384769048886,p_roe p_roa,l_assets x_ib_liab l_loans
+,0.8,11a,integrated,NLD,2011,3,6,logistic_regression mlp decision_tree,14,0.22338102714093558,0.057463384769048886,p_nim p_roe c_eqratio,x_ib_liab l_loans r_dep_liab
+,0.8,11a,integrated,SVK,2011,3,6,logistic_regression mlp decision_tree,6,0.05814193908684189,0.057463384769048886,,p_nim x_ib_liab r_dep_liab
+,0.8,11a,integrated,SWE,2011,3,6,logistic_regression mlp decision_tree,7,0.19684133983704577,0.057463384769048886,r_dep_liab p_nim l_loans,x_ib_liab r_cti
+,0.8,11a,integrated,ITA,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,35,0.2691780527425834,0.05459589237622572,p_roe l_loans p_roa,l_assets inc_op x_ib_liab
+,0.8,11a,integrated,NLD,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,14,0.51847970114505,0.05459589237622572,p_roe p_nim p_roa,inc_op r_cti r_loans_assets
+,0.8,11a,integrated,SWE,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,8,0.2218266460572175,0.05459589237622572,r_dep_liab c_leverage inc_op,l_loans p_nim c_eqratio
+,0.8,11a,integrated,DEU,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,15,0.698450210245273,0.05459589237622572,l_assets p_roe c_eqratio,inc_op c_leverage r_dep_liab
+,0.8,11a,integrated,DNK,2012,5,6,logistic_regression random_forest xgboost decision_tree lightgbm,15,0.3883427971885318,0.05459589237622572,p_roe p_roa c_leverage,l_assets p_nim x_ib_liab
+,0.8,11a,integrated,SVK,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,6,0.4219010521968206,0.05459589237622572,inc_op c_leverage,p_nim l_assets r_dep_liab
+,0.8,11a,integrated,EST,2012,4,6,random_forest xgboost decision_tree lightgbm,4,0.16842923967206422,0.05459589237622572,r_loans_assets,l_assets x_ib_liab x_dep
+,0.8,11a,integrated,FIN,2012,4,6,random_forest xgboost decision_tree lightgbm,9,0.17616454906752474,0.05459589237622572,p_roe p_nim r_dep_liab,l_assets x_ib_liab c_leverage
+,0.8,11a,integrated,FRA,2012,3,6,logistic_regression xgboost decision_tree,86,0.33486790416529494,0.05459589237622572,p_roe p_nim c_leverage,c_eqratio l_assets r_cti
+,0.8,11a,integrated,HRV,2012,3,6,xgboost decision_tree lightgbm,5,0.00301924799903334,0.05459589237622572,p_roe inc_op,p_nim c_eqratio l_assets
+,0.8,11a,integrated,POL,2012,3,6,xgboost decision_tree lightgbm,14,0.000849012815625764,0.05459589237622572,inc_op,p_nim x_ib_liab l_assets
+,0.8,11a,integrated,BGR,2012,2,6,xgboost decision_tree,9,0.13111197255797263,0.05459589237622572,,
+,0.8,11a,integrated,CZE,2012,2,6,xgboost decision_tree,7,0.0002718449120672807,0.05459589237622572,,
+,0.8,11a,integrated,LTU,2012,2,6,xgboost decision_tree,4,8.830881081506659e-06,0.05459589237622572,,
+,0.8,11a,integrated,ROU,2012,2,6,xgboost decision_tree,4,3.756127302548665e-05,0.05459589237622572,,
+,0.8,11a,macro,CZE,2011,5,6,logistic_regression random_forest mlp decision_tree lightgbm,7,0.2449763814669081,0.02627965505056134,reer_g LUR NGDP_RPCH,NGDPD RXF11FX_REVS PCPIPCH
+,0.8,11a,macro,POL,2011,5,6,logistic_regression xgboost mlp decision_tree lightgbm,11,0.4062030659792708,0.02627965505056134,reer_g fx_g BIS_REER,LUR RXF11FX_REVS BCA_NGDPD
+,0.8,11a,macro,ROU,2011,5,6,logistic_regression random_forest mlp decision_tree lightgbm,4,0.49943673348885564,0.02627965505056134,NGDP_RPCH reer_g PCPIPCH,NGDPD LUR RXF11FX_REVS
+,0.8,11a,macro,BGR,2011,3,6,logistic_regression mlp decision_tree,3,0.16524772202970256,0.02627965505056134,PCPIPCH,reer_g NGDPD BIS_REER
+,0.8,11a,macro,DEU,2011,3,6,logistic_regression mlp decision_tree,13,0.11517943629797579,0.02627965505056134,NGDPD LUR BCA_NGDPD,reer_g NGDP_RPCH PCPIPCH
+,0.8,11a,macro,DNK,2011,3,6,logistic_regression mlp decision_tree,12,0.04620665722900325,0.02627965505056134,LUR NGDP_RPCH BCA_NGDPD,reer_g RXF11FX_REVS NGDPD
+,0.8,11a,macro,EST,2011,3,6,logistic_regression mlp decision_tree,3,0.13952948983080293,0.02627965505056134,PCPIPCH RXF11FX_REVS BCA_NGDPD,reer_g LUR NGDPD
+,0.8,11a,macro,FIN,2011,3,6,logistic_regression mlp decision_tree,6,0.022309967069110304,0.02627965505056134,RXF11FX_REVS fx_g BCA_NGDPD,reer_g LUR NGDPD
+,0.8,11a,macro,FRA,2011,3,6,logistic_regression mlp decision_tree,79,0.05184707226570022,0.02627965505056134,NGDPD BCA_NGDPD NGDP_RPCH,reer_g LUR PCPIPCH
+,0.8,11a,macro,HRV,2011,3,6,logistic_regression mlp decision_tree,5,0.0826041786816233,0.02627965505056134,NGDP_RPCH,reer_g PCPIPCH LUR
+,0.8,11a,macro,ITA,2011,3,6,logistic_regression mlp decision_tree,25,0.030987520134936615,0.02627965505056134,NGDPD NGDP_RPCH,reer_g LUR PCPIPCH
+,0.8,11a,macro,LTU,2011,3,6,logistic_regression mlp decision_tree,3,0.035479510868826857,0.02627965505056134,NGDP_RPCH RXF11FX_REVS BCA_NGDPD,reer_g PCPIPCH LUR
+,0.8,11a,macro,NLD,2011,3,6,logistic_regression mlp decision_tree,14,0.09349525118060645,0.02627965505056134,NGDP_RPCH LUR BCA_NGDPD,reer_g PCPIPCH BIS_REER
+,0.8,11a,macro,SVK,2011,3,6,logistic_regression mlp decision_tree,6,0.08683460986764625,0.02627965505056134,RXF11FX_REVS,reer_g NGDP_RPCH LUR
+,0.8,11a,macro,SWE,2011,3,6,logistic_regression mlp decision_tree,7,0.09567383846190095,0.02627965505056134,reer_g BIS_REER BCA_NGDPD,NGDP_RPCH RXF11FX_REVS LUR
+,0.8,11a,macro,NLD,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,14,0.3842800720308527,0.022191575652723953,PCPIPCH NGDP_RPCH NGDPD,reer_g LUR fx_g
+,0.8,11a,macro,SWE,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,8,0.48426528649260014,0.022191575652723953,BIS_REER reer_g BCA_NGDPD,PCPIPCH RXF11FX_REVS fx_g
+,0.8,11a,macro,DEU,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,15,0.7977786988439144,0.022191575652723953,NGDPD PCPIPCH BCA_NGDPD,reer_g RXF11FX_REVS NGDP_RPCH
+,0.8,11a,macro,DNK,2012,5,6,logistic_regression random_forest xgboost decision_tree lightgbm,15,0.4411130299280047,0.022191575652723953,PCPIPCH BCA_NGDPD NGDP_RPCH,reer_g RXF11FX_REVS NGDPD
+,0.8,11a,macro,FRA,2012,5,6,logistic_regression random_forest xgboost decision_tree lightgbm,86,0.1563041239886235,0.022191575652723953,NGDPD PCPIPCH BCA_NGDPD,reer_g LUR RXF11FX_REVS
+,0.8,11a,macro,ITA,2012,5,6,logistic_regression random_forest xgboost decision_tree lightgbm,35,0.16859972308931787,0.022191575652723953,NGDP_RPCH NGDPD PCPIPCH,LUR RXF11FX_REVS fx_g
+,0.8,11a,macro,BGR,2012,4,6,random_forest xgboost decision_tree lightgbm,9,0.008293430998668387,0.022191575652723953,reer_g PCPIPCH BCA_NGDPD,NGDPD LUR RXF11FX_REVS
+,0.8,11a,macro,CZE,2012,4,6,random_forest xgboost decision_tree lightgbm,7,0.000322451737469048,0.022191575652723953,reer_g NGDP_RPCH LUR,NGDPD RXF11FX_REVS fx_g
+,0.8,11a,macro,EST,2012,4,6,random_forest xgboost decision_tree lightgbm,4,0.12341247491279303,0.022191575652723953,RXF11FX_REVS fx_g reer_g,NGDP_RPCH LUR NGDPD
+,0.8,11a,macro,FIN,2012,4,6,random_forest xgboost decision_tree lightgbm,9,0.1598715740481901,0.022191575652723953,PCPIPCH RXF11FX_REVS LUR,NGDPD reer_g NGDP_RPCH
+,0.8,11a,macro,HRV,2012,4,6,random_forest xgboost decision_tree lightgbm,5,0.0002853608558319649,0.022191575652723953,NGDP_RPCH,RXF11FX_REVS NGDPD reer_g
+,0.8,11a,macro,SVK,2012,4,6,random_forest xgboost decision_tree lightgbm,6,0.3607419169018353,0.022191575652723953,RXF11FX_REVS reer_g fx_g,NGDPD LUR BIS_REER
+,0.8,11a,macro,LTU,2012,3,6,random_forest decision_tree lightgbm,4,7.216610547340077e-06,0.022191575652723953,reer_g fx_g RXF11FX_REVS,NGDP_RPCH NGDPD BIS_REER
+,0.8,11a,macro,POL,2012,3,6,random_forest decision_tree lightgbm,14,7.96381719972841e-05,0.022191575652723953,PCPIPCH NGDPD,NGDP_RPCH RXF11FX_REVS reer_g
+,0.8,11a,macro,ROU,2012,2,6,decision_tree lightgbm,4,3.401958505423244e-05,0.022191575652723953,,
+,0.8,11a,micro,DEU,2011,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,13,0.46539823435774785,0.2129389399241653,x_ib_liab x_dep p_roe,r_loans_assets inc_op r_dep_liab
+,0.8,11a,micro,SWE,2011,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,7,0.4580011113074672,0.2129389399241653,p_roe p_nim x_dep,r_dep_liab c_eqratio r_cti
+,0.8,11a,micro,DNK,2011,5,6,logistic_regression random_forest xgboost mlp decision_tree,12,0.3736947598686127,0.2129389399241653,p_roe p_roa r_dep_liab,x_ib_liab r_loans_assets l_assets
+,0.8,11a,micro,FRA,2011,5,6,logistic_regression random_forest xgboost mlp decision_tree,79,0.46182411945552565,0.2129389399241653,x_ib_liab p_roe inc_op,p_nim r_cti x_dep
+,0.8,11a,micro,ITA,2011,5,6,logistic_regression random_forest xgboost mlp decision_tree,25,0.4697955278299175,0.2129389399241653,p_roa c_eqratio x_dep,inc_op r_cti inc_nii
+,0.8,11a,micro,LTU,2011,5,6,random_forest xgboost mlp decision_tree lightgbm,3,0.3726997845671609,0.2129389399241653,p_roa r_dep_liab r_loans_assets,x_ib_liab x_dep l_assets
+,0.8,11a,micro,NLD,2011,5,6,logistic_regression random_forest xgboost mlp decision_tree,14,0.4656290522981238,0.2129389399241653,inc_nii p_roa l_loans,x_ib_liab r_loans_assets c_eqratio
+,0.8,11a,micro,EST,2011,4,6,random_forest xgboost mlp decision_tree,3,0.31880566335002664,0.2129389399241653,r_dep_liab p_roe r_loans_assets,l_assets x_ib_liab x_loans_gross
+,0.8,11a,micro,FIN,2011,4,6,random_forest xgboost mlp decision_tree,6,0.21095957046780933,0.2129389399241653,p_nim p_roe p_roa,x_ib_liab l_assets c_eqratio
+,0.8,11a,micro,ROU,2011,4,6,random_forest xgboost mlp decision_tree,4,0.21983482461448167,0.2129389399241653,,inc_nii p_nim x_loans_gross
+,0.8,11a,micro,POL,2011,3,6,random_forest xgboost decision_tree,11,0.263373154265226,0.2129389399241653,p_roe c_eqratio,x_ib_liab p_roa p_nim
+,0.8,11a,micro,BGR,2011,2,6,xgboost decision_tree,3,0.061384857242283264,0.2129389399241653,,
+,0.8,11a,micro,CZE,2011,2,6,xgboost decision_tree,7,0.11933303807402126,0.2129389399241653,,
+,0.8,11a,micro,HRV,2011,2,6,xgboost decision_tree,5,0.1269685787564464,0.2129389399241653,,
+,0.8,11a,micro,SVK,2011,1,6,decision_tree,6,0.06908177142905932,0.2129389399241653,,
+,0.8,11a,micro,DEU,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,15,0.44803944037775445,0.16763220389546196,p_roa x_ib_liab r_cti,inc_op r_loans_assets r_dep_liab
+,0.8,11a,micro,ITA,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,35,0.46209110711544876,0.16763220389546196,p_roa r_loans_assets r_dep_liab,l_assets inc_nii inc_op
+,0.8,11a,micro,BGR,2012,4,6,xgboost mlp decision_tree lightgbm,9,0.2306449036430676,0.16763220389546196,p_roa inc_op r_loans_assets,x_ib_liab l_assets p_nim
+,0.8,11a,micro,CZE,2012,4,6,xgboost mlp decision_tree lightgbm,7,0.21096103829465992,0.16763220389546196,r_cti x_loans_gross,p_roa x_ib_liab p_nim
+,0.8,11a,micro,DNK,2012,4,6,xgboost mlp decision_tree lightgbm,15,0.29580701392536835,0.16763220389546196,p_roa inc_op l_loans,x_ib_liab l_assets r_loans_assets
+,0.8,11a,micro,EST,2012,4,6,xgboost mlp decision_tree lightgbm,4,0.09553896171839457,0.16763220389546196,inc_op r_loans_assets inc_nii,x_ib_liab l_assets p_roe
+,0.8,11a,micro,FIN,2012,4,6,xgboost mlp decision_tree lightgbm,9,0.35396737523780486,0.16763220389546196,p_roa p_roe p_nim,x_ib_liab l_assets l_loans
+,0.8,11a,micro,FRA,2012,4,6,xgboost mlp decision_tree lightgbm,86,0.3751197406438025,0.16763220389546196,p_roa inc_op,p_nim x_dep r_cti
+,0.8,11a,micro,HRV,2012,4,6,xgboost mlp decision_tree lightgbm,5,0.19463991642007633,0.16763220389546196,p_roe inc_op r_loans_assets,p_roa x_ib_liab c_eqratio
+,0.8,11a,micro,LTU,2012,4,6,xgboost mlp decision_tree lightgbm,4,0.2283590338620714,0.16763220389546196,inc_nii inc_op p_roa,x_ib_liab l_assets l_loans
+,0.8,11a,micro,NLD,2012,4,6,xgboost mlp decision_tree lightgbm,14,0.4207739544070502,0.16763220389546196,p_roa inc_nii x_loans_gross,x_ib_liab l_assets c_leverage
+,0.8,11a,micro,POL,2012,4,6,xgboost mlp decision_tree lightgbm,14,0.22630286378949677,0.16763220389546196,r_loans_assets inc_op,p_roa x_ib_liab r_dep_liab
+,0.8,11a,micro,ROU,2012,4,6,xgboost mlp decision_tree lightgbm,4,0.15658377500196102,0.16763220389546196,,p_nim inc_nii x_ib_liab
+,0.8,11a,micro,SVK,2012,4,6,xgboost mlp decision_tree lightgbm,6,0.09449524034733761,0.16763220389546196,inc_op,x_ib_liab p_nim r_dep_liab
+,0.8,11a,micro,SWE,2012,4,6,xgboost mlp decision_tree lightgbm,8,0.3518643363106103,0.16763220389546196,r_cti p_roe,inc_op p_nim r_dep_liab
+,0.9,11a,integrated,CZE,2011,5,6,logistic_regression random_forest mlp decision_tree lightgbm,7,0.27781167007571445,0.057463384769048886,,p_nim r_dep_liab x_ib_liab
+,0.9,11a,integrated,ROU,2011,5,6,logistic_regression random_forest mlp decision_tree lightgbm,4,0.4621302164638993,0.057463384769048886,,p_nim r_dep_liab x_ib_liab
+,0.9,11a,integrated,POL,2011,4,6,logistic_regression mlp decision_tree lightgbm,11,0.39577455321987953,0.057463384769048886,p_roe,p_nim r_dep_liab x_ib_liab
+,0.9,11a,integrated,BGR,2011,3,6,logistic_regression mlp decision_tree,3,0.22419474985265786,0.057463384769048886,p_roe,p_nim x_ib_liab l_loans
+,0.9,11a,integrated,DEU,2011,3,6,logistic_regression mlp decision_tree,13,0.1942451544977989,0.057463384769048886,r_dep_liab x_ib_liab l_assets,r_loans_assets
+,0.9,11a,integrated,DNK,2011,3,6,logistic_regression mlp decision_tree,12,0.20971759836383874,0.057463384769048886,p_roe p_roa x_loans_gross,p_nim l_assets l_loans
+,0.9,11a,integrated,EST,2011,3,6,logistic_regression mlp decision_tree,3,0.21915293945821535,0.057463384769048886,p_roe p_roa r_loans_assets,l_assets l_loans x_ib_liab
+,0.9,11a,integrated,FIN,2011,3,6,logistic_regression mlp decision_tree,6,0.13133779384889885,0.057463384769048886,p_nim p_roe p_roa,x_ib_liab l_assets l_loans
+,0.9,11a,integrated,FRA,2011,3,6,logistic_regression mlp decision_tree,79,0.14539752414353468,0.057463384769048886,r_dep_liab p_nim x_ib_liab,c_eqratio inc_op c_leverage
+,0.9,11a,integrated,HRV,2011,3,6,logistic_regression mlp decision_tree,5,0.10350510055464565,0.057463384769048886,p_roe,p_nim x_ib_liab c_eqratio
+,0.9,11a,integrated,ITA,2011,3,6,logistic_regression mlp decision_tree,25,0.13437771390056547,0.057463384769048886,p_nim l_loans p_roa,c_leverage inc_op
+,0.9,11a,integrated,LTU,2011,3,6,logistic_regression mlp decision_tree,3,0.088226248733678,0.057463384769048886,p_roe p_roa,l_assets x_ib_liab l_loans
+,0.9,11a,integrated,NLD,2011,3,6,logistic_regression mlp decision_tree,14,0.22338102714093558,0.057463384769048886,p_nim p_roe c_eqratio,x_ib_liab l_loans r_dep_liab
+,0.9,11a,integrated,SVK,2011,3,6,logistic_regression mlp decision_tree,6,0.05814193908684189,0.057463384769048886,,p_nim x_ib_liab r_dep_liab
+,0.9,11a,integrated,SWE,2011,3,6,logistic_regression mlp decision_tree,7,0.19684133983704577,0.057463384769048886,r_dep_liab p_nim l_loans,x_ib_liab r_cti
+,0.9,11a,integrated,ITA,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,35,0.2691780527425834,0.05459589237622572,p_roe l_loans p_roa,l_assets inc_op x_ib_liab
+,0.9,11a,integrated,NLD,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,14,0.51847970114505,0.05459589237622572,p_roe p_nim p_roa,inc_op r_cti r_loans_assets
+,0.9,11a,integrated,SWE,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,8,0.2218266460572175,0.05459589237622572,r_dep_liab c_leverage inc_op,l_loans p_nim c_eqratio
+,0.9,11a,integrated,DEU,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,15,0.698450210245273,0.05459589237622572,l_assets p_roe c_eqratio,inc_op c_leverage r_dep_liab
+,0.9,11a,integrated,DNK,2012,5,6,logistic_regression random_forest xgboost decision_tree lightgbm,15,0.3883427971885318,0.05459589237622572,p_roe p_roa c_leverage,l_assets p_nim x_ib_liab
+,0.9,11a,integrated,SVK,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,6,0.4219010521968206,0.05459589237622572,inc_op c_leverage,p_nim l_assets r_dep_liab
+,0.9,11a,integrated,EST,2012,4,6,random_forest xgboost decision_tree lightgbm,4,0.16842923967206422,0.05459589237622572,r_loans_assets,l_assets x_ib_liab x_dep
+,0.9,11a,integrated,FIN,2012,4,6,random_forest xgboost decision_tree lightgbm,9,0.17616454906752474,0.05459589237622572,p_roe p_nim r_dep_liab,l_assets x_ib_liab c_leverage
+,0.9,11a,integrated,FRA,2012,3,6,logistic_regression xgboost decision_tree,86,0.33486790416529494,0.05459589237622572,p_roe p_nim c_leverage,c_eqratio l_assets r_cti
+,0.9,11a,integrated,HRV,2012,3,6,xgboost decision_tree lightgbm,5,0.00301924799903334,0.05459589237622572,p_roe inc_op,p_nim c_eqratio l_assets
+,0.9,11a,integrated,POL,2012,3,6,xgboost decision_tree lightgbm,14,0.000849012815625764,0.05459589237622572,inc_op,p_nim x_ib_liab l_assets
+,0.9,11a,integrated,BGR,2012,2,6,xgboost decision_tree,9,0.13111197255797263,0.05459589237622572,,
+,0.9,11a,integrated,CZE,2012,2,6,xgboost decision_tree,7,0.0002718449120672807,0.05459589237622572,,
+,0.9,11a,integrated,LTU,2012,2,6,xgboost decision_tree,4,8.830881081506659e-06,0.05459589237622572,,
+,0.9,11a,integrated,ROU,2012,2,6,xgboost decision_tree,4,3.756127302548665e-05,0.05459589237622572,,
+,0.9,11a,macro,CZE,2011,5,6,logistic_regression random_forest mlp decision_tree lightgbm,7,0.2449763814669081,0.02627965505056134,reer_g LUR NGDP_RPCH,NGDPD RXF11FX_REVS PCPIPCH
+,0.9,11a,macro,POL,2011,5,6,logistic_regression xgboost mlp decision_tree lightgbm,11,0.4062030659792708,0.02627965505056134,reer_g fx_g BIS_REER,LUR RXF11FX_REVS BCA_NGDPD
+,0.9,11a,macro,ROU,2011,5,6,logistic_regression random_forest mlp decision_tree lightgbm,4,0.49943673348885564,0.02627965505056134,NGDP_RPCH reer_g PCPIPCH,NGDPD LUR RXF11FX_REVS
+,0.9,11a,macro,BGR,2011,3,6,logistic_regression mlp decision_tree,3,0.16524772202970256,0.02627965505056134,PCPIPCH,reer_g NGDPD BIS_REER
+,0.9,11a,macro,DEU,2011,3,6,logistic_regression mlp decision_tree,13,0.11517943629797579,0.02627965505056134,NGDPD LUR BCA_NGDPD,reer_g NGDP_RPCH PCPIPCH
+,0.9,11a,macro,DNK,2011,3,6,logistic_regression mlp decision_tree,12,0.04620665722900325,0.02627965505056134,LUR NGDP_RPCH BCA_NGDPD,reer_g RXF11FX_REVS NGDPD
+,0.9,11a,macro,EST,2011,3,6,logistic_regression mlp decision_tree,3,0.13952948983080293,0.02627965505056134,PCPIPCH RXF11FX_REVS BCA_NGDPD,reer_g LUR NGDPD
+,0.9,11a,macro,FIN,2011,3,6,logistic_regression mlp decision_tree,6,0.022309967069110304,0.02627965505056134,RXF11FX_REVS fx_g BCA_NGDPD,reer_g LUR NGDPD
+,0.9,11a,macro,FRA,2011,3,6,logistic_regression mlp decision_tree,79,0.05184707226570022,0.02627965505056134,NGDPD BCA_NGDPD NGDP_RPCH,reer_g LUR PCPIPCH
+,0.9,11a,macro,HRV,2011,3,6,logistic_regression mlp decision_tree,5,0.0826041786816233,0.02627965505056134,NGDP_RPCH,reer_g PCPIPCH LUR
+,0.9,11a,macro,ITA,2011,3,6,logistic_regression mlp decision_tree,25,0.030987520134936615,0.02627965505056134,NGDPD NGDP_RPCH,reer_g LUR PCPIPCH
+,0.9,11a,macro,LTU,2011,3,6,logistic_regression mlp decision_tree,3,0.035479510868826857,0.02627965505056134,NGDP_RPCH RXF11FX_REVS BCA_NGDPD,reer_g PCPIPCH LUR
+,0.9,11a,macro,NLD,2011,3,6,logistic_regression mlp decision_tree,14,0.09349525118060645,0.02627965505056134,NGDP_RPCH LUR BCA_NGDPD,reer_g PCPIPCH BIS_REER
+,0.9,11a,macro,SVK,2011,3,6,logistic_regression mlp decision_tree,6,0.08683460986764625,0.02627965505056134,RXF11FX_REVS,reer_g NGDP_RPCH LUR
+,0.9,11a,macro,SWE,2011,3,6,logistic_regression mlp decision_tree,7,0.09567383846190095,0.02627965505056134,reer_g BIS_REER BCA_NGDPD,NGDP_RPCH RXF11FX_REVS LUR
+,0.9,11a,macro,ITA,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,35,0.16859972308931787,0.01986101014862209,NGDP_RPCH NGDPD PCPIPCH,LUR RXF11FX_REVS fx_g
+,0.9,11a,macro,NLD,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,14,0.3842800720308527,0.01986101014862209,PCPIPCH NGDP_RPCH NGDPD,reer_g LUR fx_g
+,0.9,11a,macro,SWE,2012,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,8,0.48426528649260014,0.01986101014862209,BIS_REER reer_g BCA_NGDPD,PCPIPCH RXF11FX_REVS fx_g
+,0.9,11a,macro,DEU,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,15,0.7977786988439144,0.01986101014862209,NGDPD PCPIPCH BCA_NGDPD,reer_g RXF11FX_REVS NGDP_RPCH
+,0.9,11a,macro,DNK,2012,5,6,logistic_regression random_forest xgboost decision_tree lightgbm,15,0.4411130299280047,0.01986101014862209,PCPIPCH BCA_NGDPD NGDP_RPCH,reer_g RXF11FX_REVS NGDPD
+,0.9,11a,macro,EST,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,4,0.12341247491279303,0.01986101014862209,RXF11FX_REVS fx_g reer_g,NGDP_RPCH LUR NGDPD
+,0.9,11a,macro,FRA,2012,5,6,logistic_regression random_forest xgboost decision_tree lightgbm,86,0.1563041239886235,0.01986101014862209,NGDPD PCPIPCH BCA_NGDPD,reer_g LUR RXF11FX_REVS
+,0.9,11a,macro,BGR,2012,4,6,random_forest xgboost decision_tree lightgbm,9,0.008293430998668387,0.01986101014862209,reer_g PCPIPCH BCA_NGDPD,NGDPD LUR RXF11FX_REVS
+,0.9,11a,macro,CZE,2012,4,6,random_forest xgboost decision_tree lightgbm,7,0.000322451737469048,0.01986101014862209,reer_g NGDP_RPCH LUR,NGDPD RXF11FX_REVS fx_g
+,0.9,11a,macro,FIN,2012,4,6,random_forest xgboost decision_tree lightgbm,9,0.1598715740481901,0.01986101014862209,PCPIPCH RXF11FX_REVS LUR,NGDPD reer_g NGDP_RPCH
+,0.9,11a,macro,HRV,2012,4,6,random_forest xgboost decision_tree lightgbm,5,0.0002853608558319649,0.01986101014862209,NGDP_RPCH,RXF11FX_REVS NGDPD reer_g
+,0.9,11a,macro,SVK,2012,4,6,random_forest xgboost decision_tree lightgbm,6,0.3607419169018353,0.01986101014862209,RXF11FX_REVS reer_g fx_g,NGDPD LUR BIS_REER
+,0.9,11a,macro,LTU,2012,3,6,random_forest decision_tree lightgbm,4,7.216610547340077e-06,0.01986101014862209,reer_g fx_g RXF11FX_REVS,NGDP_RPCH NGDPD BIS_REER
+,0.9,11a,macro,POL,2012,3,6,random_forest decision_tree lightgbm,14,7.96381719972841e-05,0.01986101014862209,PCPIPCH NGDPD,NGDP_RPCH RXF11FX_REVS reer_g
+,0.9,11a,macro,ROU,2012,2,6,decision_tree lightgbm,4,3.401958505423244e-05,0.01986101014862209,,
+,0.9,11a,micro,DEU,2011,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,13,0.46539823435774785,0.10983928903950531,x_ib_liab x_dep p_roe,r_loans_assets inc_op r_dep_liab
+,0.9,11a,micro,DNK,2011,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,12,0.3736947598686127,0.10983928903950531,p_roe p_roa r_dep_liab,x_ib_liab r_loans_assets l_assets
+,0.9,11a,micro,FRA,2011,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,79,0.46182411945552565,0.10983928903950531,x_ib_liab p_roe inc_op,p_nim r_cti x_dep
+,0.9,11a,micro,ITA,2011,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,25,0.4697955278299175,0.10983928903950531,p_roa c_eqratio x_dep,inc_op r_cti inc_nii
+,0.9,11a,micro,NLD,2011,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,14,0.4656290522981238,0.10983928903950531,inc_nii p_roa l_loans,x_ib_liab r_loans_assets c_eqratio
+,0.9,11a,micro,SWE,2011,6,6,logistic_regression random_forest xgboost mlp decision_tree lightgbm,7,0.4580011113074672,0.10983928903950531,p_roe p_nim x_dep,r_dep_liab c_eqratio r_cti
+,0.9,11a,micro,EST,2011,5,6,random_forest xgboost mlp decision_tree lightgbm,3,0.31880566335002664,0.10983928903950531,r_dep_liab p_roe r_loans_assets,l_assets x_ib_liab x_loans_gross
+,0.9,11a,micro,LTU,2011,5,6,random_forest xgboost mlp decision_tree lightgbm,3,0.3726997845671609,0.10983928903950531,p_roa r_dep_liab r_loans_assets,x_ib_liab x_dep l_assets
+,0.9,11a,micro,POL,2011,5,6,random_forest xgboost mlp decision_tree lightgbm,11,0.263373154265226,0.10983928903950531,p_roe c_eqratio,x_ib_liab p_roa p_nim
+,0.9,11a,micro,ROU,2011,5,6,random_forest xgboost mlp decision_tree lightgbm,4,0.21983482461448167,0.10983928903950531,,inc_nii p_nim x_loans_gross
+,0.9,11a,micro,FIN,2011,4,6,random_forest xgboost mlp decision_tree,6,0.21095957046780933,0.10983928903950531,p_nim p_roe p_roa,x_ib_liab l_assets c_eqratio
+,0.9,11a,micro,BGR,2011,3,6,xgboost decision_tree lightgbm,3,0.061384857242283264,0.10983928903950531,p_roe inc_op r_loans_assets,x_ib_liab p_nim p_roa
+,0.9,11a,micro,CZE,2011,3,6,xgboost decision_tree lightgbm,7,0.11933303807402126,0.10983928903950531,r_cti c_leverage c_eqratio,p_roa x_ib_liab p_nim
+,0.9,11a,micro,HRV,2011,3,6,xgboost mlp decision_tree,5,0.1269685787564464,0.10983928903950531,inc_op p_roe,x_ib_liab p_roa p_nim
+,0.9,11a,micro,SVK,2011,1,6,decision_tree,6,0.06908177142905932,0.10983928903950531,,
+,0.9,11a,micro,DEU,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,15,0.44803944037775445,0.0366221294108491,p_roa x_ib_liab r_cti,inc_op r_loans_assets r_dep_liab
+,0.9,11a,micro,DNK,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,15,0.29580701392536835,0.0366221294108491,p_roa inc_op l_loans,x_ib_liab l_assets r_loans_assets
+,0.9,11a,micro,FIN,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,9,0.35396737523780486,0.0366221294108491,p_roa p_roe p_nim,x_ib_liab l_assets l_loans
+,0.9,11a,micro,FRA,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,86,0.3751197406438025,0.0366221294108491,p_roa inc_op,p_nim x_dep r_cti
+,0.9,11a,micro,ITA,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,35,0.46209110711544876,0.0366221294108491,p_roa r_loans_assets r_dep_liab,l_assets inc_nii inc_op
+,0.9,11a,micro,LTU,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,4,0.2283590338620714,0.0366221294108491,inc_nii inc_op p_roa,x_ib_liab l_assets l_loans
+,0.9,11a,micro,NLD,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,14,0.4207739544070502,0.0366221294108491,p_roa inc_nii x_loans_gross,x_ib_liab l_assets c_leverage
+,0.9,11a,micro,SWE,2012,5,6,random_forest xgboost mlp decision_tree lightgbm,8,0.3518643363106103,0.0366221294108491,r_cti p_roe,inc_op p_nim r_dep_liab
+,0.9,11a,micro,BGR,2012,4,6,xgboost mlp decision_tree lightgbm,9,0.2306449036430676,0.0366221294108491,p_roa inc_op r_loans_assets,x_ib_liab l_assets p_nim
+,0.9,11a,micro,CZE,2012,4,6,xgboost mlp decision_tree lightgbm,7,0.21096103829465992,0.0366221294108491,r_cti x_loans_gross,p_roa x_ib_liab p_nim
+,0.9,11a,micro,EST,2012,4,6,xgboost mlp decision_tree lightgbm,4,0.09553896171839457,0.0366221294108491,inc_op r_loans_assets inc_nii,x_ib_liab l_assets p_roe
+,0.9,11a,micro,HRV,2012,4,6,xgboost mlp decision_tree lightgbm,5,0.19463991642007633,0.0366221294108491,p_roe inc_op r_loans_assets,p_roa x_ib_liab c_eqratio
+,0.9,11a,micro,POL,2012,4,6,xgboost mlp decision_tree lightgbm,14,0.22630286378949677,0.0366221294108491,r_loans_assets inc_op,p_roa x_ib_liab r_dep_liab
+,0.9,11a,micro,ROU,2012,4,6,xgboost mlp decision_tree lightgbm,4,0.15658377500196102,0.0366221294108491,,p_nim inc_nii x_ib_liab
+,0.9,11a,micro,SVK,2012,4,6,xgboost mlp decision_tree lightgbm,6,0.09449524034733761,0.0366221294108491,inc_op,x_ib_liab p_nim r_dep_liab

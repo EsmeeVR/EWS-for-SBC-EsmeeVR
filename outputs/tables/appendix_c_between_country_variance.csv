@@ -1,19 +1,19 @@
 Indicator,Baseline,Extended
-Deposits to liabilities,0.295,0.295
-Net interest margin,0.217,0.217
-Log total assets,0.183,0.183
-Leverage (assets/equity),0.145,0.145
-Log loans,0.133,
-Interbank liabilities,0.088,0.088
-Gross loans & advances,0.071,0.071
-Customer deposits,0.067,0.067
-Loans to assets,0.055,0.055
-ROE,0.052,0.052
-ROA,0.051,0.051
-Operating income,0.05,0.05
-Net interest income,0.049,0.049
-Equity ratio,0.043,0.042
-Cost-to-income ratio,0.026,0.026
-Impairment charges,,0.056
-Log off-bal. items,,0.162
-Loans/deposits,,0.203
+Net interest margin,0.322,0.322
+Deposits to liabilities,0.304,0.304
+Log total assets,0.186,0.186
+Leverage (assets/equity),0.165,0.165
+Log loans,0.131,
+Loans to assets,0.098,0.098
+Interbank liabilities,0.097,0.097
+Gross loans & advances,0.081,0.081
+Customer deposits,0.079,0.079
+Equity ratio,0.066,0.065
+ROA,0.063,0.063
+Net interest income,0.055,0.055
+ROE,0.053,0.053
+Operating income,0.051,0.051
+Cost-to-income ratio,0.027,0.027
+Impairment charges,,0.06
+Log off-bal. items,,0.148
+Loans/deposits,,0.207
