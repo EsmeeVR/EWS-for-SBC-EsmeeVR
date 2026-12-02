@@ -56,7 +56,7 @@ The A8 macro change moves two series only: `RXF11FX_REVS` and `fx_g` for Luxembo
 (1998-1999 in the clean macro file, 1999-2001 in the lagged country-level merges). These years lie
 before the bank sample (2004 onwards), so 11a-11d, whose macro data start in 2004, are unaffected.
 They do lie inside the training data of 12b, whose extended macro panel starts in 1995. In 12b, 58 of
-84 cells changed (18 with a change in AUROC, from -0.083 to +0.140, for example XGBoost 2010 +0.140;
+84 cells changed (17 with a change in AUROC beyond float noise, from -0.083 to +0.140, for example XGBoost 2010 +0.140;
 configuration means +0.001 for macro_standalone and -0.004 for rt1). These 12b deltas are attributed
 to A8 (macro). The cells of 12a (60), 12a_gran (30) and 12b_gran (30) are identical to the old run,
 which also shows that the pipeline is deterministic for unchanged inputs.
