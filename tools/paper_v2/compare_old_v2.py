@@ -35,7 +35,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import average_precision_score, roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import v2paths  # noqa: E402
@@ -218,10 +218,12 @@ def v2_persistence():
             c = df.loc[df.year == yr, "country_iso"].to_numpy()
             y = np.asarray(ps[("logistic_regression", "micro", yr, "baseline_t1")][0])
             assert len(c) == len(y)
+            v2paths.check_test_rows(MAIN, nb, yr, c)  # row alignment against the seed-42 tree's test_ids
             s = lab.reindex(pd.MultiIndex.from_arrays([c, [yr - lag] * len(c)])).to_numpy().astype(float)
             assert not np.isnan(s).any()
             assert (lab.reindex(pd.MultiIndex.from_arrays([c, [yr] * len(c)])).to_numpy() == y).all()
-            pers.append({"lag": lag, "year": yr, "bank_years": len(y), "auroc_bankyear": roc_auc_score(y, s)})
+            pers.append({"lag": lag, "year": yr, "bank_years": len(y), "crisis_share": float(np.mean(y)),
+                         "auroc_bankyear": roc_auc_score(y, s), "auprc_bankyear": average_precision_score(y, s)})
     pers = pd.DataFrame(pers)
     rows = []
     for seed, repo in SEEDS.items():
@@ -268,7 +270,8 @@ def guardrails_main():
         add(sec, f"Lag {lag} baseline: ordering micro > integrated > macro in every seed",
             "5.1", f"{oc}/5", orders(n).loc[42], f"{nc}/5 ({order_summary(n)})",
             "HOLDS" if nc == 5 else "BREAKS", f"old {src_old}; v2 {src_v2}",
-            "" if nc == 5 else "Micro is still first in every seed; integrated vs macro now depends on the seed.")
+            "" if nc == 5 else f"Micro first in {first_count(n)}/5 seeds; integrated above macro in "
+            f"{int((n.integrated > n.macro).sum())}/5 (old {int((o.integrated > o.macro).sum())}/5).")
         add(sec, f"Lag {lag} baseline: micro first in every seed", "5.1", f"{first_count(o)}/5",
             "micro first" if n.loc[42].idxmax() == "micro" else n.loc[42].idxmax(), f"{first_count(n)}/5",
             "HOLDS" if first_count(n) == 5 else "BREAKS", f"v2 {src_v2}")
@@ -364,10 +367,16 @@ def guardrails_persistence():
         f"{f3(po.loc[(1, 2011)])} / {f3(po.loc[(1, 2012)])}", f"{f3(pn.loc[(1, 2011)])} / {f3(pn.loc[(1, 2012)])}",
         "label-only (same in every seed)",
         num_verdict([po.loc[(1, 2011)], po.loc[(1, 2012)]], [pn.loc[(1, 2011)], pn.loc[(1, 2012)]]), src)
+    cyo = pd.read_excel(OLD / "fb02_persistence_and_cis.xlsx", sheet_name="persistence").set_index(["spec", "year"])
+    cyn = pd.read_excel(OUT / "fb02_persistence_and_cis.xlsx", sheet_name="persistence").set_index(["spec", "year"])
+    cy_same = cyo.index.equals(cyn.index) and np.allclose(cyo.persistence_auroc, cyn.persistence_auroc)
+    cy_txt = lambda c: ", ".join(f"{s.split(' (')[0].replace('Baseline ', 'base ').replace('Extended ', 'ext ')} {y} "
+                                 f"{c.loc[(s, y), 'persistence_auroc']:.3f}" for s, y in c.index if s.startswith("Baseline"))
     add(sec, "Persistence benchmark at lag 2 in 2011 (bank-year AUROC)", "5.1",
         f3(po.loc[(2, 2011)]), f3(pn.loc[(2, 2011)]), "label-only (same in every seed)",
         num_verdict([po.loc[(2, 2011)]], [pn.loc[(2, 2011)]]), src,
-        "Country-year values (0.8 / 1.0) are unchanged: " + rel(OUT / "fb02_persistence_and_cis.txt"))
+        f"Country-year persistence AUROC ({rel(OUT / 'fb02_persistence_and_cis.xlsx')}, sheet persistence): "
+        f"v2 {cy_txt(cyn)}; " + ("equal to old in every spec and year." if cy_same else f"old {cy_txt(cyo)}."))
 
     def beats(m, p, lag, year):
         x = m[(m.lag == lag) & (m.year == year)].pivot(index="seed", columns="config", values="auroc_six")[CONFIGS]
@@ -419,7 +428,10 @@ def guardrails_loss():
             ", ".join(f"{AB[c]} L {f3(tval(bn, 'L', 42)[c])}" for c in CONFIGS),
             "seeds below always alarm: " + ", ".join(f"{AB[c]} {un[c]}/5" for c in CONFIGS),
             "HOLDS" if ok else "BREAKS", src,
-            "" if ok else "Macro is below always alarm in at least one seed (seed 42 included if its L < 0.200).")
+            "" if ok else "Below always alarm in v2: " + "; ".join(
+                f"{c} in seeds {', '.join(str(s) for s in tval(bn, 'L').index[tval(bn, 'L')[c] < 0.2])}"
+                for c in ("macro", "integrated") if un[c] > 0) +
+            f"; seed 42 macro L is {f3(tval(bn, 'L', 42)['macro'])}, integrated L {f3(tval(bn, 'L', 42)['integrated'])}.")
         fo, fn = lowest(bo, "far"), lowest(bn, "far")
         hm_o, hm_n = tval(bo, "mr").idxmax(axis=1).value_counts().to_dict(), tval(bn, "mr").idxmax(axis=1).value_counts().to_dict()
         mo_, mn_ = lowest(bo, "mr"), lowest(bn, "mr")
@@ -482,9 +494,17 @@ def guardrails_loss():
     def per_fit(p):
         p = p[p.window == "2011-12"]
         return ", ".join(f"{s} {int(g.falls_both.sum())}/{len(g)}" for s, g in p.groupby("spec"))
+
+    def not_every(p):
+        p = p[p.window == "2011-12"]
+        return bool((p.groupby("spec").falls_both.sum() < p.groupby("spec").size()).any())
+    ne_o, ne_n = not_every(pf_o), not_every(pf_n)
+    assert ne_o, "old: the loss fell in every fit, the claim would not have been made"
     add(sec, "Per model the loss does not fall with alpha in every fit on 2011-2012 (caption cannot say 'every model')",
-        "appendix_loss caption", per_fit(pf_o), "", per_fit(pf_n), "HOLDS", f"v2 {rel(OUT / 'fb07/fb07_open_checks.xlsx')} (2_loss_by_alpha)",
-        "Still not every fit, so the caption must stay at the level of six-model means.")
+        "appendix_loss caption", per_fit(pf_o), "", per_fit(pf_n), "HOLDS" if ne_n else "BREAKS",
+        f"v2 {rel(OUT / 'fb07/fb07_open_checks.xlsx')} (2_loss_by_alpha)",
+        "Not every fit in v2 either, so the caption must stay at the level of six-model means." if ne_n else
+        "In v2 the loss falls in every fit, so the caption could now say 'every model'.")
 
 
 def guardrails_holm():
@@ -583,25 +603,33 @@ def guardrails_granularity():
         f"{int(in_.excludes_zero.sum())}/20", "HOLDS" if int(in_.excludes_zero.sum()) == 5 else
         ("CHANGES" if int(in_.excludes_zero.sum()) < 10 else "BREAKS"),
         f"v2 {rel(OUT / 'window2011/fb06_window_2011.xlsx')} (C_bootstrap_2011_12)",
-        "'Cannot be told apart in most seeds and specifications' still holds; the count changes.")
+        f"v2: the interval excludes zero in {int(in_.excludes_zero.sum())} of 20, so 'cannot be told apart in most "
+        f"seeds and specifications' {'still holds' if int(in_.excludes_zero.sum()) < 10 else 'no longer holds'}"
+        + ("." if int(in_.excludes_zero.sum()) == 5 else "; the count changes."))
     # country model, region rule
     co, cn = fb07(OLD, "3_country_model"), fb07(OUT, "3_country_model")
     sel = lambda c, m: c[(c.window == "2011-12") & (c.spec == "base_l1") & (c.models == m)].set_index("seed")
     c6o, c6n = sel(co, "six"), sel(cn, "six")
     check(0.750, c6o.loc[42, "country_model"], "country model")
+    dcm = (c6n.country_model - c6o.country_model.reindex(c6n.index)).abs().max()
     add(sec, "Country-level macro model reaches 0.750 (country-year, seed 42)", "5.3 Granularity",
         f3(c6o.loc[42, "country_model"]), f3(c6n.loc[42, "country_model"]), rng(c6n.country_model),
         num_verdict([c6o.loc[42, "country_model"]], [c6n.loc[42, "country_model"]]),
         f"v2 {rel(OUT / 'fb07/fb07_open_checks.xlsx')} (3_country_model)",
-        "Unchanged because the country model uses macro data only.")
+        f"Max abs difference old vs v2 over the five seeds: {dcm:.1e}"
+        + (" (the country model uses macro data only)." if dcm < 1e-9 else "."))
     lvl_o = f3(c6o.loc[42, "country_model"]) == f3(c6o.loc[42, "bank_macro"])
     lvl_n = f3(c6n.loc[42, "country_model"]) == f3(c6n.loc[42, "bank_macro"])
+    go42 = c6o.loc[42, "country_model"] - c6o.loc[42, "bank_macro"]
+    gn42 = c6n.loc[42, "country_model"] - c6n.loc[42, "bank_macro"]
     add(sec, "Country model level with the bank-level macro configuration in the reported seed", "5.3 Granularity",
         f"{f3(c6o.loc[42, 'country_model'])} vs {f3(c6o.loc[42, 'bank_macro'])}",
         f"{f3(c6n.loc[42, 'country_model'])} vs {f3(c6n.loc[42, 'bank_macro'])}",
         "below bank-level macro in " + f"{int((c6n.country_model < c6n.bank_macro).sum())}/5",
         "HOLDS" if lvl_n == lvl_o else "BREAKS", f"v2 {rel(OUT / 'fb07/fb07_open_checks.xlsx')} (3_country_model)",
-        "In v2 the country model is below the bank-level macro configuration in every seed (with LR).")
+        f"Old: below bank-level macro in {int((c6o.country_model < c6o.bank_macro).sum())}/5 seeds as well, but in "
+        f"seed 42 the gap was {go42:+.4f} (level at three decimals). v2 seed 42 gap {gn42:+.3f}, so the two are "
+        f"{'still level' if lvl_n else 'no longer level'}.")
     bmi = int(((c6n.country_model < c6n.bank_micro) & (c6n.country_model < c6n.bank_integrated)).sum())
     bmo = int(((c6o.country_model < c6o.bank_micro) & (c6o.country_model < c6o.bank_integrated)).sum())
     add(sec, "Country model below micro and integrated in every seed", "5.3 Granularity", f"{bmo}/5", "", f"{bmi}/5",
@@ -645,7 +673,8 @@ def guardrails_attribution():
     okq = all(0.22 <= v <= 0.36 for v in (ln_, mn_))
     add(sec, "LR and MLP give the bank-level block about a quarter to a third (baseline, seed 42)", "5.3",
         f"LR {f3(lo_)}, MLP {f3(mo_)}", f"LR {f3(ln_)}, MLP {f3(mn_)}", "", "CHANGES" if okq else "BREAKS", src,
-        "" if okq else "LR now gives the bank-level block about half, outside 'a quarter to a third'.")
+        "" if okq else f"v2 seed 42: LR gives the bank-level block {ln_:.2f} and MLP {mn_:.2f}; the band taken for "
+        "'a quarter to a third' is 0.22-0.36.")
     o, n = sel(so, "11b"), sel(sn, "11b")
     nfa_o = int((o.largest_macro_added == "nfa_gdp").sum())
     nfa_n = int((n.largest_macro_added == "nfa_gdp").sum())
@@ -668,7 +697,9 @@ def guardrails_attribution():
     add(sec, "Lag 1 micro configuration: log total assets, ROA and NIM are the top three in every seed", "5.3, appendix_indicators",
         f"{ko}/5 seeds", ", ".join(tn[42]), f"{kn}/5 seeds; " + "; ".join(f"{s}: {', '.join(tn[s])}" for s in SEED_ORDER if s != 42),
         "HOLDS" if kn == 5 else "BREAKS", src + " (micro_config_ranks)",
-        "Interbank liabilities (x_ib_liab) enters the top three; log total assets drops to fourth." if kn < 5 else "")
+        (f"Log total assets in the top three in {sum('l_assets' in v for v in tn.values())}/5 v2 seeds; features "
+         f"entering the v2 top three: {', '.join(sorted(set(f for v in tn.values() for f in v) - want))}. "
+         "The printed appendix uses 2010-2012 for lag 1; see section N.") if kn < 5 else "")
     do, dn = fb21(OLD), fb21(OUT)
     dsrc = f"v2 {rel(OUT / 'fb21_direction_2011-12.csv')}"
 
@@ -714,10 +745,24 @@ def guardrails_attribution():
         return x.share_ge_010.max(), mods
     for nbs, lag in ((["11a", "11b"], 1), (["11c", "11d"], 2)):
         (vo, mo2), (vn, mn2) = hshare(ho, nbs), hshare(hn, nbs)
+        check({1: 0.024, 2: 0.015}[lag], vo, f"H2 share lag {lag}")
+        same = f"{vo:.1%}" == f"{vn:.1%}"
+        within = float(f"{vn:.3f}") <= float(f"{vo:.3f}")
+        models_ok = mo2 == mn2 if lag == 1 else True          # the paper names the model (MLP) only at lag 1
+        v = "HOLDS" if same and mo2 == mn2 else ("CHANGES" if within and models_ok else "BREAKS")
+        if v == "HOLDS":
+            note = ""
+        elif not within:
+            note = (f"The paper's bound 'at most {vo:.1%}' is exceeded: v2 reaches {vn:.1%}"
+                    + (f", and the models are {', '.join(mn2)} instead of {', '.join(mo2)}" if mn2 != mo2 else "")
+                    + ". The paper sentence is false as written.")
+        elif not models_ok:
+            note = (f"The share stays within the bound, but the pairs come from {', '.join(mn2)} instead of "
+                    f"{', '.join(mo2)} only, so 'all of them come from the MLP' is false as written.")
+        else:
+            note = (f"Still within the bound (v2 {vn:.1%})" + (f"; models now {', '.join(mn2)}" if mn2 != mo2 else "") + ".")
         add(sec, f"Lag {lag}: at most {vo:.1%} of feature pairs have H^2 >= 0.10 ({', '.join(mo2)})", "5.3",
-            f"{vo:.1%} ({', '.join(mo2)})", "", f"{vn:.1%} ({', '.join(mn2)})",
-            "HOLDS" if f"{vo:.1%}" == f"{vn:.1%}" and mo2 == mn2 else "CHANGES", src + " (h_statistic)",
-            "Interactions stay negligible; the maximum share and the models involved differ." if f"{vo:.1%}" != f"{vn:.1%}" else "")
+            f"{vo:.1%} ({', '.join(mo2)})", "", f"{vn:.1%} ({', '.join(mn2)})", v, src + " (h_statistic)", note)
     po, pn = fb19(OLD, "product_terms"), fb19(OUT, "product_terms")
     for nb, st in (("11a", (0.896, 0.884)), ("11b", (0.932, 0.923))):
         a, b = sel(po, nb), sel(pn, nb)
@@ -741,8 +786,10 @@ def guardrails_attribution():
     add(sec, "Regime split (2010-2012): at most 8% significant = 4 of the 48 comparisons per seed", "5.3",
         f"max {mx_o}/48 = {mx_o / 48:.1%} (" + ", ".join(f"{s}:{qo[s][0]}" for s in SEED_ORDER) + ")",
         f"{qn[42][0]}/48", f"max {mx_n}/48 = {mx_n / 48:.1%} (" + ", ".join(f"{s}:{qn[s][0]}" for s in SEED_ORDER) + ")",
-        "HOLDS" if mx_n == mx_o else "CHANGES", src + " (regime_split, p < 0.05; 11a/11b on 2010-12, 11c/11d on 2011-12)",
-        "'At most 8%' is still an upper bound but no longer the maximum; the maximum is now 3 of 48 (6%)." if mx_n < mx_o else "")
+        "HOLDS" if mx_n == mx_o else ("CHANGES" if mx_n < mx_o else "BREAKS"), src + " (regime_split, p < 0.05; 11a/11b on 2010-12, 11c/11d on 2011-12)",
+        (f"'At most {mx_o / 48:.0%}' is still an upper bound but no longer the maximum; the v2 maximum is {mx_n} of 48 "
+         f"({mx_n / 48:.0%})." if mx_n < mx_o else
+         (f"The v2 maximum {mx_n} of 48 ({mx_n / 48:.0%}) exceeds 'at most {mx_o / 48:.0%}'." if mx_n > mx_o else "")))
 
     def recession(r):
         s = r[(r.nb == "11a") & (r.window == "2010-12")]
@@ -804,7 +851,9 @@ def guardrails_precrisis():
         "5.3 / supplement (pre-crisis)", rx(r7o),
         ", ".join(f"{AB[c]} {r7n.loc[c, 'auroc_seed42']:.3f}" for c in CONFIGS), rx(r7n),
         "HOLDS" if nul_o and nul_n else "BREAKS", src,
-        "Micro's 2007 AUROC falls from 0.766-0.807 to about 0.70-0.72, further below the 0.851 hurdle.")
+        f"Micro's 2007 AUROC moves from {r7o.loc['micro', 'auroc_min']:.3f}-{r7o.loc['micro', 'auroc_max']:.3f} to "
+        f"{r7n.loc['micro', 'auroc_min']:.3f}-{r7n.loc['micro', 'auroc_max']:.3f} over the five seeds; the highest 2007 "
+        f"AUROC of any configuration and seed is {r7n.auroc_max.max():.3f}, against the 0.851 hurdle.")
     c7o, c7n = so[so.year == 2007], sn[sn.year == 2007]
     cee = lambda c: c.pivot(index="seed", columns="dataset", values="auroc_cee")[CONFIGS]
     ao, an = cee(c7o), cee(c7n)
@@ -816,7 +865,13 @@ def guardrails_precrisis():
         ", ".join(f"{AB[c]} {an.loc[42, c]:.3f}" for c in CONFIGS),
         "seeds above 0.5: " + ", ".join(f"{AB[c]} {int((an[c] > 0.5).sum())}/5 ({rng(an[c])})" for c in CONFIGS),
         "HOLDS" if only_o == only_n else "BREAKS", src.replace("rules", "per_seed_year"),
-        "In seed 42 micro is still the only configuration above 0.5 within CEE; across seeds micro falls below 0.5 in two seeds." if not only_n else "")
+        (f"v2 seed 42: micro {an.loc[42, 'micro']:.3f}, macro {an.loc[42, 'macro']:.3f}, integrated "
+         f"{an.loc[42, 'integrated']:.3f} within CEE"
+         + (" (micro the only one above 0.5"
+            + (f", which is new in v2: old seed 42 had macro {ao.loc[42, 'macro']:.3f} and micro {ao.loc[42, 'micro']:.3f})"
+               if ao.loc[42].idxmax() != "micro" else ")")
+            if (an.loc[42] > 0.5).sum() == 1 and an.loc[42, "micro"] > 0.5 else "")
+         + f". Across seeds micro is at or below 0.5 in {int((an.micro <= 0.5).sum())} of 5.") if not only_n else "")
 
 
 def guardrails_coverage():
@@ -837,7 +892,7 @@ def guardrails_coverage():
     add(sec, "Per-country coverage table (supp:coverage)", "supplement", "", "", "",
         "HOLDS" if big.empty else "CHANGES", src,
         "Countries whose 2009-2011 coverage moves by more than 0.005: " +
-        (", ".join(f"{k} {so[k]:.2f} -> {sn[k]:.2f}" for k in big.index) if not big.empty else "none"))
+        (", ".join(f"{k} {so[k]:.3f} -> {sn[k]:.3f}" for k in big.index) if not big.empty else "none"))
 
 
 def loss_2010_12():
@@ -870,6 +925,626 @@ def loss_2010_12():
     add(sec, "At alpha 0.8 micro beats always alarming in every seed; integrated and macro never do", "old 5.1 (2010-2012)",
         ", ".join(f"{AB[c]} {uo[c]}/5" for c in CONFIGS), "", ", ".join(f"{AB[c]} {un[c]}/5" for c in CONFIGS),
         "HOLDS" if (un["micro"], un["macro"], un["integrated"]) == (5, 0, 0) else "BREAKS", src)
+
+
+# ---------------------------------------------------------------------------------------------- printed numbers (final review)
+# Every number below is transcribed from the paper (05_results.tex, supplement.tex, appendix_loss.tex,
+# appendix_indicators.tex) and asserted against the old outputs with check(); the v2 value comes from the v2 outputs.
+MS = {"LR": "logistic_regression", "DT": "decision_tree", "RF": "random_forest", "XGB": "xgboost", "LGBM": "lightgbm",
+      "MLP": "mlp"}
+T1 = {  # Table 1: micro AUROC, AUPRC, macro AUROC, AUPRC, integrated AUROC, AUPRC (seed 42, 2011-2012)
+    "base_l1": {"LR": (0.976, 0.945, 0.891, 0.861, 0.896, 0.858), "DT": (0.721, 0.483, 0.398, 0.255, 0.733, 0.488),
+                "RF": (0.895, 0.792, 0.812, 0.757, 0.835, 0.774), "XGB": (0.859, 0.696, 0.679, 0.665, 0.781, 0.672),
+                "LGBM": (0.881, 0.759, 0.814, 0.752, 0.760, 0.642), "MLP": (0.785, 0.589, 0.804, 0.776, 0.693, 0.581)},
+    "base_l2": {"LR": (0.953, 0.873, 0.878, 0.799, 0.884, 0.787), "DT": (0.574, 0.341, 0.529, 0.278, 0.557, 0.317),
+                "RF": (0.787, 0.589, 0.855, 0.743, 0.869, 0.797), "XGB": (0.728, 0.501, 0.566, 0.504, 0.613, 0.400),
+                "LGBM": (0.724, 0.497, 0.501, 0.383, 0.660, 0.496), "MLP": (0.715, 0.502, 0.649, 0.504, 0.549, 0.401)}}
+SUPP_2010 = {"LR": (0.864, 0.755, 0.739, 0.688, 0.739, 0.679), "DT": (0.652, 0.412, 0.520, 0.354, 0.664, 0.417),
+             "RF": (0.767, 0.611, 0.641, 0.577, 0.645, 0.577), "XGB": (0.749, 0.551, 0.641, 0.539, 0.713, 0.540),
+             "LGBM": (0.757, 0.592, 0.697, 0.611, 0.680, 0.529), "MLP": (0.701, 0.498, 0.613, 0.581, 0.542, 0.444),
+             "Mean": (0.748, 0.570, 0.642, 0.558, 0.664, 0.531)}
+SUPP_2010_LRND = (0.612, 0.412, 0.490)
+PERS_YEAR = {(1, 2010): (0.540, 0.460, 0.425, 0.618), (1, 2011): (0.840, 0.688, 0.674, 1.000),
+             (1, 2012): (0.866, 0.777, 0.892, 1.000), (2, 2011): (0.682, 0.702, 0.713, 0.616),
+             (2, 2012): (0.812, 0.624, 0.665, 1.000)}
+SUPP_T2 = {  # MR, FAR, L0.8 for micro, macro, integrated (seed 42, 2011-2012)
+    "base_l1": {"LR": (0.000, 0.434, 0.087, 0.000, 0.843, 0.169, 0.000, 0.843, 0.169),
+                "DT": (0.011, 0.931, 0.195, 0.000, 1.000, 0.200, 0.000, 1.000, 0.200),
+                "RF": (0.024, 0.696, 0.158, 0.322, 0.517, 0.361, 0.322, 0.585, 0.375),
+                "XGB": (0.046, 0.660, 0.169, 0.368, 0.482, 0.391, 0.395, 0.478, 0.411),
+                "LGBM": (0.018, 0.729, 0.160, 0.362, 0.260, 0.342, 0.388, 0.265, 0.364),
+                "MLP": (0.040, 0.684, 0.169, 0.091, 0.651, 0.203, 0.108, 0.635, 0.213)},
+    "base_l2": {"LR": (0.041, 0.379, 0.108, 0.000, 0.898, 0.180, 0.000, 0.898, 0.180),
+                "DT": (0.000, 1.000, 0.200, 0.000, 1.000, 0.200, 0.000, 1.000, 0.200),
+                "RF": (0.109, 0.512, 0.190, 0.075, 0.662, 0.192, 0.000, 0.660, 0.132),
+                "XGB": (0.034, 0.874, 0.202, 0.000, 0.905, 0.181, 0.000, 0.832, 0.166),
+                "LGBM": (0.062, 0.817, 0.213, 0.288, 0.606, 0.351, 0.021, 0.846, 0.186),
+                "MLP": (0.048, 0.896, 0.218, 0.404, 0.550, 0.433, 0.411, 0.525, 0.434)}}
+APP_LOSS = {  # L0.7, L0.8, L0.9 for micro, macro, integrated (baseline lag 1, seed 42, 2011-2012)
+    "LR": (0.130, 0.087, 0.043, 0.244, 0.169, 0.084, 0.253, 0.169, 0.084),
+    "DT": (0.285, 0.195, 0.103, 0.442, 0.200, 0.100, 0.300, 0.200, 0.100),
+    "RF": (0.171, 0.158, 0.091, 0.378, 0.361, 0.343, 0.401, 0.375, 0.349),
+    "XGB": (0.230, 0.169, 0.081, 0.402, 0.391, 0.380, 0.420, 0.411, 0.403),
+    "LGBM": (0.228, 0.160, 0.090, 0.319, 0.342, 0.352, 0.351, 0.364, 0.376),
+    "MLP": (0.226, 0.169, 0.104, 0.259, 0.203, 0.123, 0.266, 0.213, 0.161),
+    "Mean": (0.212, 0.156, 0.085, 0.341, 0.278, 0.230, 0.332, 0.289, 0.245)}
+PANEL_A = {  # spec: full model, (minus bank-level block: seed 42, min, max), (minus macro block: seed 42, min, max)
+    "base_l1": (0.783, (-0.050, -0.055, -0.020), (0.070, 0.034, 0.073)),
+    "base_l2": (0.689, (-0.026, -0.053, -0.026), (0.058, 0.011, 0.060)),
+    "ext_l1": (0.866, (-0.009, -0.022, 0.001), (-0.055, -0.066, -0.029)),
+    "ext_l2": (0.755, (0.007, -0.042, 0.032), (-0.017, -0.041, -0.011))}
+ONSET = {"base_l1": (0.865, 0.883, 0.884), "base_l2": (0.844, 0.855, 0.870), "ext_l1": (0.885, 0.875, 0.899),
+         "ext_l2": (0.844, 0.857, 0.876)}  # micro, macro, integrated (Panel B / supp:robust-all)
+MAIN_REF = {"ext_l1": (0.811, 0.857, 0.866), "ext_l2": (0.738, 0.762, 0.755)}
+CY = {"base_l2": (0.906, 0.741, 0.783), "ext_l1": (0.945, 0.825, 0.862), "ext_l2": (0.915, 0.795, 0.793)}
+BOOT_CY = {  # (point, lo, hi, seeds excluding zero) for mi-in, mi-ma, in-ma (supp:bootstrap-cy)
+    "base_l1": ((0.198, 0.122, 0.273, 5), (0.220, 0.156, 0.286, 5), (0.022, -0.024, 0.066, 2)),
+    "ext_l1": ((0.083, 0.019, 0.154, 5), (0.120, 0.053, 0.193, 5), (0.036, 0.003, 0.079, 2)),
+    "base_l2": ((0.123, 0.040, 0.207, 5), (0.164, 0.080, 0.251, 5), (0.041, 0.006, 0.078, 1)),
+    "ext_l2": ((0.122, 0.049, 0.203, 5), (0.120, 0.047, 0.206, 5), (-0.002, -0.031, 0.026, 0))}
+COV_BANKS = {"AT": (3, 0.33), "BE": (10, 0.98), "BG": (5, 0.40), "HR": (6, None), "CZ": (7, 0.71), "DK": (16, 0.90),
+             "EE": (3, 0.76), "FI": (7, 0.44), "FR": (88, 1.50), "DE": (14, 0.59), "GR": (6, 0.52), "HU": (8, 0.75),
+             "IE": (7, 0.52), "IT": (30, 0.90), "LV": (6, 0.57), "LT": (3, 0.39), "LU": (4, 0.10), "NL": (15, 0.65),
+             "PL": (13, 0.56), "PT": (9, 0.57), "RO": (5, 0.48), "SK": (6, 0.77), "SI": (4, 0.53), "ES": (23, 0.71),
+             "SE": (7, 0.49)}
+APP_IND = {  # feature: (lag-1 rank, share range, direction), (lag-2 rank, share range, direction); appendix_indicators
+    "l_assets": (("1-3", "12.4-12.8", "+"), ("1", "12.8-13.4", "+")),
+    "p_roe": (("1-3", "11.5-12.8", "-"), ("3", "8.9-9.3", "none")),
+    "p_roa": (("2-3", "11.5-12.6", "-"), ("8-11", "5.0-5.8", "none")),
+    "p_nim": (("4", "9.7-11.0", "- (3/5)"), ("4-5", "8.0-8.5", "none")),
+    "r_dep_liab": (("5", "7.0-8.3", "none"), ("10-11", "4.7-5.0", "none")),
+    "c_leverage": (("6-7", "5.9-6.8", "none"), ("2", "10.1-10.5", "+ (4/5)")),
+    "inc_nii": (("6-8", "5.5-6.2", "none"), ("14-15", "3.2-3.7", "none")),
+    "l_loans": (("7-8", "5.3-5.9", "none"), ("4-5", "7.8-8.2", "none")),
+    "c_eqratio": (("9", "4.5-5.2", "none"), ("6", "7.0-7.6", "none")),
+    "x_dep": (("10-11", "3.7-4.6", "none"), ("8-9", "5.5-6.1", "-")),
+    "x_loans_gross": (("10-12", "3.7-4.2", "none"), ("12-15", "3.6-4.5", "none")),
+    "r_loans_assets": (("11-13", "3.7-4.1", "none"), ("7", "6.3-6.9", "none")),
+    "inc_op": (("11-14", "3.4-4.1", "none"), ("9-11", "4.9-5.3", "+ (3/5)")),
+    "x_ib_liab": (("13-14", "3.5-3.9", "none"), ("13-14", "4.1-4.4", "none")),
+    "r_cti": (("15", "3.0-3.5", "none"), ("12-13", "4.4-4.6", "none"))}
+LOCO_BANKYEARS = {}
+
+
+def cells(vals, fmt=f3):
+    return " ".join(fmt(v) for v in vals)
+
+
+def grid_row(sec, claim, where, paper, old, new, src, new5="", note="", fmt=f3):
+    """paper / old / new: equal-length tuples of cells. Old must equal the paper's printed value; verdict on new."""
+    for i, (pv, ov) in enumerate(zip(paper, old)):
+        check(pv, ov, f"{claim} cell {i}")
+    changed = [i for i, (ov, nv) in enumerate(zip(old, new)) if fmt(ov) != fmt(nv)]
+    if changed:
+        note = (f"{len(changed)} of {len(old)} cells differ at the printed precision; max abs difference "
+                f"{max(abs(old[i] - new[i]) for i in changed):.3f}." + (f" {note}" if note else ""))
+    add(sec, claim, where, cells(old, fmt), cells(new, fmt), new5, "HOLDS" if not changed else "CHANGES", src, note)
+
+
+def count_verdict(old_count, new_count):
+    """Seed-count claims: same count HOLDS; a 5/5 claim that is no longer 5/5 BREAKS; otherwise CHANGES."""
+    if new_count == old_count:
+        return "HOLDS"
+    return "BREAKS" if old_count == 5 else "CHANGES"
+
+
+def per_model_bankyear(base, spec, window="2011-12", seed=42):
+    a = pd.read_csv(base / "window2011" / "A_bankyear_per_model.csv")
+    return a[(a.window == window) & (a.spec == spec) & (a.variant == "baseline_t1") & (a.seed == seed)]
+
+
+def t1_cells(a, model):
+    x = a[a.model == model].set_index("config")
+    return tuple(float(x.loc[c, m]) for c in CONFIGS for m in ("auroc", "auprc"))
+
+
+def table1_and_text():
+    sec = "K. Table 1, supplement main tables and the 5.1 text (final review additions)"
+    srcA = f"v2 {rel(OUT / 'window2011/A_bankyear_per_model.csv')} (seed 42, baseline_t1)"
+    for spec, lag in (("base_l1", 1), ("base_l2", 2)):
+        ao, an = per_model_bankyear(OLD, spec), per_model_bankyear(OUT, spec)
+        for name, m in MS.items():
+            grid_row(sec, f"Table 1 lag {lag}, {name}: AUROC AUPRC for micro, macro, integrated", "Table 1",
+                     T1[spec][name], t1_cells(ao, m), t1_cells(an, m), srcA,
+                     note="LR includes the country dummies." if name == "LR" else "")
+    # AUPRC text: micro highest mean in seed 42 at both lags, another configuration ahead in two of five seeds
+    old_t, new_t, ok42 = [], [], True
+    for spec, lag in (("base_l1", 1), ("base_l2", 2)):
+        o, n = bank_means(OLD, spec, metric="auprc"), bank_means(OUT, spec, metric="auprc")
+        old_t.append(f"lag {lag}: seed 42 first {o.loc[42].idxmax()}, micro first {first_count(o)}/5")
+        new_t.append(f"lag {lag}: seed 42 first {n.loc[42].idxmax()}, micro first {first_count(n)}/5")
+        ok42 &= n.loc[42].idxmax() == "micro"
+        if lag == 1:
+            check(3, first_count(o), "AUPRC micro first lag 1")
+            nf_o, nf_n = 5 - first_count(o), 5 - first_count(n)
+    add(sec, "AUPRC: micro has the highest mean in the reported seed at both lags; in two of five seeds another "
+        "configuration is ahead", "5.1 text", "; ".join(old_t), "", "; ".join(new_t),
+        "BREAKS" if not ok42 else ("HOLDS" if nf_n == nf_o else "CHANGES"),
+        f"v2 {rel(OUT / 'window2011/fb06_window_2011.xlsx')} (A_six_model_means, auprc)",
+        "The paper's 'two of the five seeds' is the lag-1 count.")
+
+    def lr_dt(base):
+        """Per lag: is the highest AUPRC cell (model x configuration) an LR cell and the lowest a DT cell; and per
+        configuration the models with the highest and lowest AUPRC."""
+        ok, txt = [], []
+        for spec, lag in (("base_l1", 1), ("base_l2", 2)):
+            a = per_model_bankyear(base, spec)
+            a = a[a.model.isin(MODELS)].pivot(index="model", columns="config", values="auprc")[CONFIGS]
+            st = a.stack()
+            ok.append(st.idxmax()[0] == "logistic_regression" and st.idxmin()[0] == "decision_tree")
+            txt.append(f"lag {lag}: max {st.idxmax()[0]} {st.max():.3f}, min {st.idxmin()[0]} {st.min():.3f}; per config "
+                       + ", ".join(f"{AB[c]} {a[c].idxmax()}/{a[c].idxmin()}" for c in CONFIGS))
+        return ok, "; ".join(txt)
+    (lo, lt), (ln, lnt) = lr_dt(OLD), lr_dt(OUT)
+    assert all(lo)
+    add(sec, "AUPRC: LR reaches the highest values and DT the lowest (seed 42, both lags)", "5.1 text",
+        lt, "", lnt, "HOLDS" if all(ln) else "BREAKS", srcA,
+        "Read as: the highest AUPRC cell of each lag is an LR cell and the lowest a DT cell (per configuration given "
+        "as highest/lowest model; in the old lag-2 integrated column RF was above LR).")
+
+    def spread(base):
+        return {s: float(bank_means(base, s).loc[42].max() - bank_means(base, s).loc[42].min())
+                for s in ("base_l1", "ext_l1", "base_l2", "ext_l2")}
+    so_, sn_ = spread(OLD), spread(OUT)
+    check(0.12, max(so_.values()), "at most 0.12", tol=0.005)
+    add(sec, "Differences between configurations remain modest: at most 0.12 between the best and the worst, every "
+        "specification (seed 42, bank-year)", "5.2 H2 paragraph",
+        ", ".join(f"{k} {v:.3f}" for k, v in so_.items()), ", ".join(f"{k} {v:.3f}" for k, v in sn_.items()), "",
+        "HOLDS" if f"{max(sn_.values()):.2f}" == "0.12" else ("CHANGES" if max(sn_.values()) < 0.125 else "BREAKS"),
+        f"v2 {rel(OUT / 'window2011/fb06_window_2011.xlsx')} (A_six_model_means, baseline_t1)",
+        "Max over the four specifications, printed at two decimals.")
+    o, n = bank_means(OLD, "base_l1", window="2010-12"), bank_means(OUT, "base_l1", window="2010-12")
+    io_, in2 = int((o.integrated > o.macro).sum()), int((n.integrated > n.macro).sum())
+    check(4, io_, "2010-12 int > mac")
+    add(sec, "Lag 1 with 2010 included: micro first in every seed; integrated above macro in four (they change places "
+        "in one)", "5.1 text, supp:main-2010 note", f"micro first {first_count(o)}/5, integrated > macro {io_}/5",
+        orders(n).loc[42], f"micro first {first_count(n)}/5, integrated > macro {in2}/5",
+        "BREAKS" if first_count(n) < 5 else ("HOLDS" if in2 == io_ else "CHANGES"),
+        f"v2 {rel(OUT / 'window2011/fb06_window_2011.xlsx')} (A_six_model_means, window 2010-12)")
+    ao, an = per_model_bankyear(OLD, "base_l1", window="2010-12"), per_model_bankyear(OUT, "base_l1", window="2010-12")
+    src10 = f"v2 {rel(OUT / 'window2011/A_bankyear_per_model.csv')} (seed 42, window 2010-12)"
+    for name, m in MS.items():
+        grid_row(sec, f"supp:main-2010, {name}: AUROC AUPRC for micro, macro, integrated", "supplement",
+                 SUPP_2010[name], t1_cells(ao, m), t1_cells(an, m), src10)
+    mo_ = bank_means(OLD, "base_l1", window="2010-12"), bank_means(OLD, "base_l1", window="2010-12", metric="auprc")
+    mn_ = bank_means(OUT, "base_l1", window="2010-12"), bank_means(OUT, "base_l1", window="2010-12", metric="auprc")
+    grid_row(sec, "supp:main-2010, six-model mean: AUROC AUPRC for micro, macro, integrated", "supplement",
+             SUPP_2010["Mean"], tuple(float(x.loc[42, c]) for c in CONFIGS for x in mo_),
+             tuple(float(x.loc[42, c]) for c in CONFIGS for x in mn_), src10)
+    lrnd = lambda a: tuple(float(a[a.model == "lr_no_dummies"].set_index("config").loc[c, "auroc"]) for c in CONFIGS)
+    grid_row(sec, "supp:main-2010, LR without country dummies: AUROC micro, macro, integrated", "supplement",
+             SUPP_2010_LRND, lrnd(ao), lrnd(an), src10)
+    # Holm at the two-year lag and the LR sentence (5.1)
+    bo, bn = fb07(OLD, "1_bootstrap_per_model"), fb07(OUT, "1_bootstrap_per_model")
+    srcH = f"v2 {rel(OUT / 'fb07/fb07_open_checks.xlsx')} (1_bootstrap_per_model)"
+
+    def holm2(b):
+        x = b[(b.window == "2011-12") & (b.spec == "base_l2") & b.sig_holm]
+        return x, x.seed.nunique()
+    xo, so2 = holm2(bo)
+    xn, sn2 = holm2(bn)
+    check(1, len(xo), "Holm lag 2 count")
+    check(1, so2, "Holm lag 2 seeds")
+    desc = lambda x: "; ".join(f"seed {r.seed} {r.model} {r.comparison} {r.test_year}" for r in x.itertuples()) or "none"
+    ok_h = (len(xn), sn2) == (1, 1)
+    add(sec, "At the two-year lag a single difference survives Holm, in one seed", "5.1 text",
+        desc(xo), "", f"{len(xn)} in {sn2} seeds: {desc(xn)}", "HOLDS" if ok_h else "BREAKS", srcH + ", column sig_holm",
+        "" if ok_h else ("In v2 no difference survives Holm at the two-year lag in any seed." if len(xn) == 0
+                         else "The count differs from 'a single difference, in one seed'."))
+
+    def lr_only(b, spec):
+        x = b[(b.window == "2011-12") & (b.spec == spec)]
+        sig = x[x.sig_pos | x.sig_neg]
+        every = sorted(m for m, g in sig.groupby("model") if g.seed.nunique() == 5)
+        lr = sig[sig.model == "logistic_regression"]
+        mi_in = lr[(lr.comparison == "integrated_vs_micro") & lr.sig_neg]
+        one_year = bool(len(lr) == len(mi_in) and (mi_in.groupby("seed").size().reindex(SEED_ORDER) == 1).all())
+        return every, one_year
+    t_o, t_n, ok = [], [], True
+    for spec, lag in (("base_l1", 1), ("base_l2", 2)):
+        eo, yo = lr_only(bo, spec)
+        en, yn = lr_only(bn, spec)
+        assert eo == ["logistic_regression"] and yo, (spec, eo, yo)
+        t_o.append(f"lag {lag}: models significant in every seed {', '.join(eo)}; LR micro > integrated in exactly one year per seed {yo}")
+        t_n.append(f"lag {lag}: models significant in every seed {', '.join(en) or 'none'}; LR micro > integrated in exactly one year per seed {yn}")
+        ok &= en == ["logistic_regression"] and yn
+    add(sec, "LR is the only model with a significant difference in every seed: micro above integrated in one of the "
+        "two test years, at both lags", "5.1 text", "; ".join(t_o), "", "; ".join(t_n), "HOLDS" if ok else "BREAKS",
+        srcH + ", columns sig_pos and sig_neg (before Holm)")
+    # no-skill AUPRC and the label facts behind the persistence paragraph
+    po = old_persistence()[0].set_index(["lag", "year"])
+    pn_, mn = v2_persistence()
+    pn = pn_.set_index(["lag", "year"])
+    keys = [(1, 2011), (1, 2012), (2, 2011), (2, 2012)]
+    sh_o, sh_n = [po.loc[k, "crisis_share"] for k in keys], [pn.loc[k, "crisis_share"] for k in keys]
+    band = lambda v: 0.255 <= v < 0.275
+    assert all(band(v) for v in sh_o)
+    f2 = lambda v: f"{v:.2f}"
+    add(sec, "No-skill AUPRC (share of crisis bank-years) between 0.26 and 0.27 in each test year", "Table 1 note",
+        cells(sh_o), cells(sh_n), "label-only (same in every seed)",
+        "HOLDS" if [f2(v) for v in sh_o] == [f2(v) for v in sh_n] else ("CHANGES" if all(band(v) for v in sh_n) else "BREAKS"),
+        "v2 computed from the v2 proba_store labels (seed-42 tree); old FB/outputs/fb09/fb09_section51.xlsx",
+        "Order: lag 1 2011, lag 1 2012, lag 2 2011, lag 2 2012.")
+    cyo = pd.read_excel(OLD / "fb02_persistence_and_cis.xlsx", sheet_name="persistence").set_index(["spec", "year"])
+    cyn = pd.read_excel(OUT / "fb02_persistence_and_cis.xlsx", sheet_name="persistence").set_index(["spec", "year"])
+    fact = lambda c: (int(c.loc[("Baseline lag 1 (11a)", 2011), "crisis"]), int(c.loc[("Baseline lag 1 (11a)", 2012), "crisis"]),
+                      int(c.loc[("Baseline lag 2 (11c)", 2011), "exited"]))
+    fo_, fn_ = fact(cyo), fact(cyn)
+    assert fo_ == (10, 10, 6), fo_
+    add(sec, "Ten countries in crisis in 2011 and 2012; six had left the crisis since 2009 (lag 2, 2011)", "5.1 text",
+        f"crisis countries 2011 {fo_[0]}, 2012 {fo_[1]}; exited {fo_[2]}",
+        f"crisis countries 2011 {fn_[0]}, 2012 {fn_[1]}; exited {fn_[2]}", "label-only",
+        "HOLDS" if fn_ == fo_ else "BREAKS", f"v2 {rel(OUT / 'fb02_persistence_and_cis.xlsx')} (persistence)")
+    check(0.320, po.loc[(2, 2011), "auprc_bankyear"], "persistence AUPRC lag 2 2011")
+    add(sec, "Persistence benchmark AUPRC: 0.320 at lag 2 in 2011, 1.000 in the other test years", "Table 1",
+        cells([po.loc[k, "auprc_bankyear"] for k in keys]), cells([pn.loc[k, "auprc_bankyear"] for k in keys]),
+        "label-only (same in every seed)",
+        num_verdict([po.loc[k, "auprc_bankyear"] for k in keys], [pn.loc[k, "auprc_bankyear"] for k in keys]),
+        "v2 computed here with fb09's method (average_precision_score) on the v2 trees",
+        "Order: lag 1 2011, lag 1 2012, lag 2 2011, lag 2 2012.")
+    _, mo = old_persistence()
+    for (lag, yr), pv in PERS_YEAR.items():
+        six = lambda m: tuple(float(m[(m.seed == 42) & (m.lag == lag) & (m.year == yr) & (m.config == c)].auroc_six.iloc[0])
+                              for c in CONFIGS)
+        grid_row(sec, f"supp:persistence-year, lag {lag}, {yr}: six-model mean AUROC micro, macro, integrated; persistence",
+                 "supplement", pv, six(mo) + (float(po.loc[(lag, yr), "auroc_bankyear"]),),
+                 six(mn) + (float(pn.loc[(lag, yr), "auroc_bankyear"]),),
+                 "v2 results_11a/11c_final.xlsx of the seed-42 tree and the persistence computed here")
+
+
+def thresholds_per_model():
+    sec = "L. Per-model thresholds: supp:threshold-models, appendix_loss and the 5.1 per-model text (final review additions)"
+    srcB = f"v2 {rel(OUT / 'window2011/B_thresholds_per_model.csv')} (window 2011-12)"
+    Bo = pd.read_csv(OLD / "window2011" / "B_thresholds_per_model.csv")
+    Bn = pd.read_csv(OUT / "window2011" / "B_thresholds_per_model.csv")
+
+    def sel(B, spec, alpha, seed=42):
+        b = B[(B.window == "2011-12") & (B.spec == spec) & np.isclose(B.alpha, alpha)]
+        return b[b.seed == seed] if seed is not None else b
+    for spec, lag in (("base_l1", 1), ("base_l2", 2)):
+        bo, bn = sel(Bo, spec, 0.8), sel(Bn, spec, 0.8)
+        for name, m in MS.items():
+            val = lambda b: tuple(float(b[(b.model == m) & (b.config == c)][k].iloc[0]) for c in CONFIGS for k in ("mr", "far", "L"))
+            grid_row(sec, f"supp:threshold-models lag {lag}, {name}: MR FAR L0.8 for micro, macro, integrated",
+                     "supplement", SUPP_T2[spec][name], val(bo), val(bn), srcB)
+
+    def low(B, spec):
+        b = sel(B, spec, 0.8, None).pivot_table(index=["model", "seed"], columns="config", values="L")
+        c = (b.idxmin(axis=1) == "micro").groupby(level="model").sum()
+        return sorted(k for k, v in MS.items() if c.get(v, 0) == 5), c
+    for spec, lag, want in (("base_l1", 1, ["DT", "LGBM", "LR", "RF", "XGB"]), ("base_l2", 2, ["LR", "MLP"])):
+        eo, co = low(Bo, spec)
+        en, cn = low(Bn, spec)
+        assert eo == want, (spec, eo)
+        fmt = lambda c: ", ".join(f"{k} {int(c.get(v, 0))}/5" for k, v in MS.items())
+        add(sec, f"Lag {lag}: micro has the lowest loss in every seed in {', '.join(want)}"
+            + (" (five of the six models)" if lag == 1 else " (the lead rests on LR and the MLP)"),
+            "5.1 text, supp:threshold-models note", fmt(co), "", fmt(cn), "HOLDS" if en == eo else "BREAKS", srcB,
+            "" if en == eo else f"v2 models with micro lowest in every seed: {', '.join(en) or 'none'}.")
+
+    def trees_int(B):
+        b = sel(B, "base_l2", 0.8, None)
+        b = b[b.model.isin(["decision_tree", "random_forest", "xgboost", "lightgbm"])]
+        p_ = b.pivot_table(index=["model", "seed"], columns="config", values="L")
+        low = p_.integrated <= p_[["micro", "macro"]].min(axis=1)
+        strict = p_.integrated < p_[["micro", "macro"]].min(axis=1)
+        return (int(low.sum()), int(strict.sum())), len(p_)
+    ((to_, tos), n_t), ((tn_, tns), _) = trees_int(Bo), trees_int(Bn)
+    assert to_ >= n_t / 3, to_
+    add(sec, "Lag 2: in the tree-based models integrated often comes out with the lowest loss", "5.1 text",
+        f"lowest or tied {to_}/{n_t}, strictly lowest {tos}/{n_t}", "", f"lowest or tied {tn_}/{n_t}, strictly lowest {tns}/{n_t}",
+        "HOLDS" if (tn_, tns) == (to_, tos) else ("CHANGES" if tn_ >= n_t / 3 else "BREAKS"), srcB,
+        "Counts over the 20 tree-model x seed fits (DT, RF, XGB, LGBM x five seeds); 'often' read as at least a third, "
+        "ties included (the DT ties at always alarm).")
+
+    def dt(B):
+        res = {}
+        for spec in ("base_l1", "base_l2"):
+            b = sel(B, spec, 0.8, None)
+            b = b[b.model == "decision_tree"].set_index(["seed", "config"])
+            aa = (b.mr == 0) & (b.far == 1)
+            res[spec] = {c: int(aa.xs(c, level="config").sum()) for c in CONFIGS}
+        return res
+    do, dn = dt(Bo), dt(Bn)
+    want = {"base_l1": {"micro": 0, "macro": 5, "integrated": 5}, "base_l2": {"micro": 5, "macro": 5, "integrated": 5}}
+    assert do == want, do
+    fmt = lambda d: "; ".join(f"{s}: " + ", ".join(f"{AB[c]} {d[s][c]}/5" for c in CONFIGS) for s in d)
+    add(sec, "DT reduces to always alarm for macro and integrated at both lags and for micro at lag 2, every seed",
+        "5.1 footnote", fmt(do), "", fmt(dn), "HOLDS" if dn == want else "BREAKS", srcB,
+        "Seeds in which the DT has MR 0 and FAR 1 (mean over 2011-2012).")
+    fo, fn = [], []
+    for spec in ("base_l1", "base_l2"):
+        fo += list(tval(thresholds(OLD, spec), "far", 42).values)
+        fn += list(tval(thresholds(OUT, spec), "far", 42).values)
+    check(0.63, min(fo), "FAR min", tol=0.005)
+    check(0.79, max(fo), "FAR max", tol=0.005)
+    add(sec, "False alarm rates between 0.63 and 0.79 in the reported seed (Table 2, both lags)", "5.1 text",
+        f"{min(fo):.3f}-{max(fo):.3f}", f"{min(fn):.3f}-{max(fn):.3f}", "",
+        "HOLDS" if (f"{min(fn):.2f}", f"{max(fn):.2f}") == ("0.63", "0.79") else "CHANGES",
+        f"v2 {rel(OUT / 'window2011/fb06_window_2011.xlsx')} (B_threshold_means)")
+    for name in list(MS) + ["Mean"]:
+        def val(B):
+            res = []
+            for c in CONFIGS:
+                for a in (0.7, 0.8, 0.9):
+                    b = sel(B, "base_l1", a)
+                    b = b[b.config == c]
+                    res.append(float(b.L.mean()) if name == "Mean" else float(b[b.model == MS[name]].L.iloc[0]))
+            return tuple(res)
+        grid_row(sec, f"appendix_loss, {name}: L0.7 L0.8 L0.9 for micro, macro, integrated (baseline lag 1)",
+                 "appendix_loss", APP_LOSS[name], val(Bo), val(Bn), srcB)
+
+
+def robustness_tables():
+    sec = "M. Table 3 (tab:ablation) Panels A and B, supp:robust-all, supp:bootstrap-cy (final review additions)"
+    src6 = f"v2 {rel(OUT / 'window2011/fb06_window_2011.xlsx')} (A_six_model_means)"
+    sgn = lambda v: "+" if v > 0 else ("-" if v < 0 else "0")
+    for spec, (full, mb, mm) in PANEL_A.items():
+        o, n = bank_means(OLD, spec), bank_means(OUT, spec)
+        check(full, o.loc[42, "integrated"], f"Panel A full {spec}")
+        add(sec, f"Panel A {spec}: full model (integrated)", "Table 3 Panel A", f3(o.loc[42, "integrated"]),
+            f3(n.loc[42, "integrated"]), rng(n.integrated),
+            num_verdict([o.loc[42, "integrated"]], [n.loc[42, "integrated"]]), src6)
+        for label, blk, pv in (("minus bank-level block (= macro)", "macro", mb), ("minus macroeconomic block (= micro)", "micro", mm)):
+            do_, dn_ = o[blk] - o.integrated, n[blk] - n.integrated
+            for v, w, what in zip(pv, (do_.loc[42], do_.min(), do_.max()), ("seed 42", "min", "max")):
+                check(v, w, f"Panel A {spec} {blk} {what}")
+            same_o = int((np.sign(do_) == np.sign(do_.loc[42])).sum())
+            same_n = int((np.sign(dn_) == np.sign(do_.loc[42])).sum())
+            flip = sgn(dn_.loc[42]) != sgn(do_.loc[42])
+            if flip or (same_o == 5 and same_n < 5):
+                v = "BREAKS"
+            elif [f3(x) for x in (do_.loc[42], do_.min(), do_.max())] == [f3(x) for x in (dn_.loc[42], dn_.min(), dn_.max())]:
+                v = "HOLDS"
+            else:
+                v = "CHANGES"
+            add(sec, f"Panel A {spec}: {label}, seed 42 [range over seeds]", "Table 3 Panel A",
+                f"{do_.loc[42]:+.3f} [{do_.min():+.3f}, {do_.max():+.3f}]", f"{dn_.loc[42]:+.3f}",
+                f"[{dn_.min():+.3f}, {dn_.max():+.3f}]", v, src6,
+                (f"Sign flips in seed 42 ({sgn(do_.loc[42])} to {sgn(dn_.loc[42])}). " if flip else "")
+                + f"Seeds with the old seed-42 sign: old {same_o}/5, v2 {same_n}/5.")
+    for spec, pv in MAIN_REF.items():
+        o, n = bank_means(OLD, spec), bank_means(OUT, spec)
+        grid_row(sec, f"Main reference {spec}: micro, macro, integrated (seed 42)", "supp:robust-all, 5.2 text", pv,
+                 tuple(float(o.loc[42, c]) for c in CONFIGS), tuple(float(n.loc[42, c]) for c in CONFIGS), src6)
+    o, n = bank_means(OLD, "ext_l2"), bank_means(OUT, "ext_l2")
+    gap_o, gap_n = abs(o.loc[42, "macro"] - o.loc[42, "integrated"]), abs(n.loc[42, "macro"] - n.loc[42, "integrated"])
+    sw_o, sw_n = int((o.macro > o.integrated).sum()), int((n.macro > n.integrated).sum())
+    assert gap_o <= 0.01 and 0 < sw_o < 5
+    add(sec, "Extended lag 2: macro and integrated lie within 0.01 of each other and change order with the seed",
+        "5.2 Longer horizon", f"gap {gap_o:.3f}; macro above integrated in {sw_o}/5", f"gap {gap_n:.3f}",
+        f"macro above integrated in {sw_n}/5", "HOLDS" if gap_n <= 0.01 and 0 < sw_n < 5 else "BREAKS", src6)
+    ints_o, ints_n = [], []
+    for spec, pv in ONSET.items():
+        o, n = bank_means(OLD, spec, variant="rt1"), bank_means(OUT, spec, variant="rt1")
+        grid_row(sec, f"Onset years excluded {spec}: micro, macro, integrated (seed 42)", "Table 3 Panel B, supp:robust-all",
+                 pv, tuple(float(o.loc[42, c]) for c in CONFIGS), tuple(float(n.loc[42, c]) for c in CONFIGS),
+                 src6 + " variant rt1", new5=f"integrated first {first_count(n, 'integrated')}/5 ({order_summary(n)})")
+        ints_o.append(o.loc[42, "integrated"])
+        ints_n.append(n.loc[42, "integrated"])
+    check(0.870, min(ints_o), "onset int min")
+    check(0.899, max(ints_o), "onset int max")
+    add(sec, "Onset excluded: integrated mean AUROCs between 0.870 and 0.899 (seed 42, four specifications)", "5.2 text",
+        f"{min(ints_o):.3f}-{max(ints_o):.3f}", f"{min(ints_n):.3f}-{max(ints_n):.3f}", "",
+        num_verdict([min(ints_o), max(ints_o)], [min(ints_n), max(ints_n)]), src6 + " variant rt1",
+        "The paper attaches these levels to 'integrated ranks first', which BREAKS in section A.")
+    srcC = f"v2 {rel(OUT / 'window2011/C_countryyear_per_model_year.csv')}"
+    for spec in ("base_l1", "base_l2", "ext_l1", "ext_l2"):
+        o, n = country_means(OLD, spec), country_means(OUT, spec)
+        if spec in CY:
+            grid_row(sec, f"Country-year scoring {spec}: micro, macro, integrated (seed 42)",
+                     "Table 3 Panel B, supp:robust-all", CY[spec], tuple(float(o.loc[42, c]) for c in CONFIGS),
+                     tuple(float(n.loc[42, c]) for c in CONFIGS), srcC)
+        fo_, fn_ = first_count(o), first_count(n)
+        oo, on = count(o, "mi > in > ma"), count(n, "mi > in > ma")
+        v = "BREAKS" if (fo_ == 5 and fn_ < 5) or (oo == 5 and on < 5) else ("HOLDS" if (fo_, oo) == (fn_, on) else "CHANGES")
+        add(sec, f"Country-year scoring {spec}: ordering over five seeds (printed column)", "Table 3 Panel B, supp:robust-all",
+            f"micro first {fo_}/5; mi > in > ma {oo}/5", orders(n).loc[42], f"micro first {fn_}/5; mi > in > ma {on}/5",
+            v, srcC)
+    co, cn = fb07(OLD, "3_country_model"), fb07(OUT, "3_country_model")
+    ce = lambda c: c[(c.window == "2011-12") & (c.spec == "ext_l1") & (c.models == "six")].set_index("seed")
+    check(0.774, ce(co).loc[42, "country_model"], "country model ext")
+    add(sec, "Country-level macro model, extended set: 0.774 (seed 42)", "supp:robust-all",
+        f3(ce(co).loc[42, "country_model"]), f3(ce(cn).loc[42, "country_model"]), rng(ce(cn).country_model),
+        num_verdict([ce(co).loc[42, "country_model"]], [ce(cn).loc[42, "country_model"]]),
+        f"v2 {rel(OUT / 'fb07/fb07_open_checks.xlsx')} (3_country_model)")
+    bo_, bn_ = boot(OLD), boot(OUT)
+    for spec, rows in BOOT_CY.items():
+        vo, vn = [], []
+        for d, pv in zip(("micro - integrated", "micro - macro", "integrated - macro"), rows):
+            go = bo_[(bo_.spec == spec) & (bo_["diff"] == d)].set_index("seed")
+            gn = bn_[(bn_.spec == spec) & (bn_["diff"] == d)].set_index("seed")
+            for v_, w in zip(pv, (go.loc[42, "point"], go.loc[42, "lo"], go.loc[42, "hi"], int(go.excludes_zero.sum()))):
+                check(v_, w, f"boot {spec} {d}")
+            vo.append((go.loc[42, "point"], go.loc[42, "lo"], go.loc[42, "hi"], int(go.excludes_zero.sum())))
+            vn.append((gn.loc[42, "point"], gn.loc[42, "lo"], gn.loc[42, "hi"], int(gn.excludes_zero.sum())))
+        t = lambda v: "; ".join(f"{a:+.3f} [{b:+.3f}, {c:+.3f}] {k}/5" for a, b, c, k in v)
+        cnt_break = any(o_[3] == 5 and n_[3] < 5 for o_, n_ in zip(vo, vn))
+        add(sec, f"supp:bootstrap-cy {spec}: mi-in, mi-ma, in-ma (seed 42 [95% interval], seeds excluding zero)",
+            "supplement", t(vo), t(vn), "", "HOLDS" if t(vo) == t(vn) else ("BREAKS" if cnt_break else "CHANGES"),
+            f"v2 {rel(OUT / 'window2011/fb06_window_2011.xlsx')} (C_bootstrap_2011_12)")
+    o, n = eqw_2011(OLD_EQW), eqw_2011(MAIN / "outputs/eqweight/eqw_scores.xlsx")
+    srcE = f"v2 {rel(MAIN / 'outputs/eqweight/eqw_scores.xlsx')} (per_year, 2011-2012, run eqw1)"
+    grid_row(sec, "Equal weights, extended lag 1: micro, macro, integrated (seed 42)", "supp:robust-all",
+             (0.953, 0.840, 0.862), tuple(float(o.loc[("11b", 42, "eqw1"), c]) for c in CONFIGS),
+             tuple(float(n.loc[("11b", 42, "eqw1"), c]) for c in CONFIGS), srcE)
+
+    def eqw_nolr(path):
+        r = pd.read_excel(path, sheet_name="per_year")
+        r = r[r.year.isin([2011, 2012]) & r.model.isin(MODELS[1:])]
+        pm = r.groupby(["nb", "seed", "run", "config", "model"]).per_country.mean()
+        assert (pm.groupby(["nb", "seed", "run", "config"]).size() == 5).all()
+        return pm.groupby(["nb", "seed", "run", "config"]).mean().unstack("config")[CONFIGS]
+    no, nn = eqw_nolr(OLD_EQW), eqw_nolr(MAIN / "outputs/eqweight/eqw_scores.xlsx")
+    for nb in ("11a", "11b"):
+        txt_o, txt_n, ok = [], [], True
+        for tag, a, b in (("six", o, n), ("without LR", no, nn)):
+            xa, xb = a.xs((nb, "eqw1"), level=["nb", "run"]), b.xs((nb, "eqw1"), level=["nb", "run"])
+            txt_o.append(f"{tag} {count(xa, 'mi > in > ma')}/5")
+            txt_n.append(f"{tag} {count(xb, 'mi > in > ma')}/5 ({order_summary(xb)})")
+            assert count(xa, "mi > in > ma") == 5, (nb, tag)
+            ok &= count(xb, "mi > in > ma") == 5
+        add(sec, f"Equal weights {nb}: mi > in > ma in every seed, with and without LR (2011-2012)",
+            "Table 3 Panel B, supp:robust-all (19_*.md)", "; ".join(txt_o), "", "; ".join(txt_n),
+            "HOLDS" if ok else "BREAKS", srcE,
+            "" if ok else "The paper prints only the six-model ordering (5/5, section G); the without-LR ordering is "
+            "the claim of 19_*.md.")
+
+
+def precrisis_text():
+    sec = "N. Before the onset (Table 3 Panel B, 5.2 text) and appendix_indicators (final review additions)"
+    po_path = MAIN / "outputs/precrisis_pre_v2/evaluation_lag1.xlsx"
+    pn_path = MAIN / "outputs/precrisis/evaluation_lag1.xlsx"
+    (ro, so), (rn, sn) = precrisis(po_path), precrisis(pn_path)
+    src = f"v2 {rel(pn_path)}"
+    g = lambda s, yr: s[s.year == yr].pivot(index="seed", columns="dataset", values="auroc")[CONFIGS]
+    o7, n7 = g(so, 2007), g(sn, 2007)
+    grid_row(sec, "Before the onset, 2007: micro, macro, integrated (seed 42)", "Table 3 Panel B",
+             (0.778, 0.664, 0.685), tuple(float(o7.loc[42, c]) for c in CONFIGS),
+             tuple(float(n7.loc[42, c]) for c in CONFIGS), src + " (per_seed_year)")
+    add(sec, "Before the onset, 2007: micro first in every seed", "Table 3 Panel B", f"{first_count(o7)}/5",
+        n7.loc[42].idxmax(), f"{first_count(n7)}/5 ({order_summary(n7)})",
+        count_verdict(first_count(o7), first_count(n7)), src + " (per_seed_year)")
+    WEST = {"AUT", "BEL", "DNK", "FIN", "FRA", "DEU", "GRC", "IRL", "ITA", "LUX", "NLD", "PRT", "ESP", "SWE"}
+
+    def region(path):
+        c = pd.read_excel(path, sheet_name="country_year_scores")
+        c = c[c.year == 2007].drop_duplicates("held_out")
+        return roc_auc_score(c.crisis_country, c.held_out.isin(WEST).astype(int))
+    rgo, rgn = region(po_path), region(pn_path)
+    check(0.851, rgo, "region rule 2007")
+    add(sec, "Region rule before the onset: AUROC 0.851 in 2007", "Table 3 Panel B, 5.2 text", f3(rgo), f3(rgn),
+        "label-only", num_verdict([rgo], [rgn]), src + " (country_year_scores, recomputed from the held-out labels)")
+    r7o, r7n = ro[ro.year == 2007].set_index("dataset"), rn[rn.year == 2007].set_index("dataset")
+    check(0.785, r7o.loc["micro", "auroc_mean"], "precrisis micro mean")
+    add(sec, "Before the onset: micro 0.785 in 2007 on average over the five seeds", "5.2 text",
+        f3(r7o.loc["micro", "auroc_mean"]), "", f3(r7n.loc["micro", "auroc_mean"]),
+        num_verdict([r7o.loc["micro", "auroc_mean"]], [r7n.loc["micro", "auroc_mean"]]), src + " (rules)")
+    aro = [r7o.loc[c, "auroc_mean"] for c in ("integrated", "macro")]
+    arn = [r7n.loc[c, "auroc_mean"] for c in ("integrated", "macro")]
+    near = lambda vs: all(abs(v - 0.65) <= 0.025 for v in vs)
+    assert near(aro)
+    add(sec, "Before the onset: integrated and macro stay around 0.65 in 2007 (five-seed mean)", "5.2 text",
+        " / ".join(f3(v) for v in aro), "", " / ".join(f3(v) for v in arn),
+        ("HOLDS" if [f"{v:.2f}" for v in aro] == [f"{v:.2f}" for v in arn] else "CHANGES") if near(arn) else "BREAKS",
+        src + " (rules)", "'Around 0.65' read as 0.625-0.675.")
+    r6o, r6n = ro[ro.year == 2006].set_index("dataset"), rn[rn.year == 2006].set_index("dataset")
+    sim = lambda r6, r7: all(r6.loc[c, "auroc_mean"] <= r7.loc[c, "auroc_mean"] and
+                             r7.loc[c, "auroc_mean"] - r6.loc[c, "auroc_mean"] <= 0.05 for c in CONFIGS)
+    assert sim(r6o, r7o)
+    t6 = lambda r6, r7: ", ".join(f"{AB[c]} {r6.loc[c, 'auroc_mean']:.3f} vs {r7.loc[c, 'auroc_mean']:.3f}" for c in CONFIGS)
+    add(sec, "Before the onset: 2006 gives similar, slightly lower values than 2007 (five-seed means)", "5.2 text",
+        t6(r6o, r7o), "", t6(r6n, r7n), "HOLDS" if sim(r6n, r7n) else "BREAKS", src + " (rules)",
+        "'Similar, slightly lower' read as 2006 at or below 2007 by at most 0.05, every configuration.")
+    b42 = lambda s: s[(s.seed == 42) & (s.year == 2007) & (s.dataset == "micro")].iloc[0]
+    bo_, bn_ = b42(so), b42(sn)
+    check(0.598, bo_.ci_lo, "precrisis ci lo")
+    check(0.917, bo_.ci_hi, "precrisis ci hi")
+    add(sec, "Before the onset: bootstrap interval 0.598 to 0.917 for micro in the reported seed", "5.2 text",
+        f"{bo_.ci_lo:.3f}-{bo_.ci_hi:.3f}", f"{bn_.ci_lo:.3f}-{bn_.ci_hi:.3f}", "",
+        num_verdict([bo_.ci_lo, bo_.ci_hi], [bn_.ci_lo, bn_.ci_hi]), src + " (per_seed_year)")
+    ce = lambda s: s[s.year == 2007].pivot(index="seed", columns="dataset", values="auroc_cee")[CONFIGS]
+    ao, an = ce(so), ce(sn)
+    mo_ = {c: int((ao[c] < 0.5).sum()) for c in ("macro", "integrated")}
+    mn_ = {c: int((an[c] < 0.5).sum()) for c in ("macro", "integrated")}
+    assert all(v >= 3 for v in mo_.values())
+    add(sec, "Within CEE, macro and integrated rank the crisis countries below the others in most seeds (2007)",
+        "5.2 text", ", ".join(f"{AB[c]} below 0.5 in {v}/5" for c, v in mo_.items()), "",
+        ", ".join(f"{AB[c]} below 0.5 in {v}/5" for c, v in mn_.items()),
+        ("HOLDS" if mn_ == mo_ else "CHANGES") if all(v >= 3 for v in mn_.values()) else "BREAKS",
+        src + " (per_seed_year, auroc_cee)")
+    nb = lambda p: int(pd.read_excel(p, sheet_name="country_year_scores").query(
+        "seed == 42 and dataset == 'micro' and model == 'mlp'").n_banks.sum())
+    LOCO_BANKYEARS.update(old=nb(po_path), v2=nb(pn_path))
+
+    # appendix_indicators: the lag-1 column is the 2010-2012 window of fb21, the lag-2 column 11c (2011-2012)
+    def dirtxt(r):
+        up, dn = int(r.seeds_up), int(r.seeds_down)
+        if up and not dn:
+            return "+" if up == 5 else f"+ ({up}/5)"
+        if dn and not up:
+            return "-" if dn == 5 else f"- ({dn}/5)"
+        return "none" if not up and not dn else f"+{up}/-{dn}"
+
+    def entry(df, spec, feat):
+        r = df[(df.spec == spec) & (df.feature == feat)].iloc[0]
+        rk = f"{r.rank_min}" if r.rank_min == r.rank_max else f"{r.rank_min}-{r.rank_max}"
+        return (rk, f"{r.share_min:.1f}-{r.share_max:.1f}", dirtxt(r))
+    for lag, spec, fname in ((1, "11a", "fb21_direction_2010-12.csv"), (2, "11c", "fb21_direction_2011-12.csv")):
+        do, dn = pd.read_csv(OLD / fname), pd.read_csv(OUT / fname)
+        diffs = []
+        for feat, pv in APP_IND.items():
+            eo, en = entry(do, spec, feat), entry(dn, spec, feat)
+            assert eo == pv[lag - 1], (lag, feat, eo, pv[lag - 1])
+            if eo != en:
+                diffs.append(f"{feat} {' / '.join(eo)} -> {' / '.join(en)}")
+        add(sec, f"appendix_indicators, lag {lag} column (rank, share %, direction; 15 indicators)",
+            "appendix_indicators", "matches the printed table (asserted per indicator)", "",
+            f"{15 - len(diffs)}/15 indicators unchanged", "HOLDS" if not diffs else "CHANGES",
+            f"v2 {rel(OUT / fname)} (spec {spec})", ("Changed (old -> v2): " + "; ".join(diffs)) if diffs else "")
+    d10o, d10n = pd.read_csv(OLD / "fb21_direction_2010-12.csv"), pd.read_csv(OUT / "fb21_direction_2010-12.csv")
+    top = lambda d: set(d[(d.spec == "11a") & (d.rank_max <= 3)].feature)
+    want = {"l_assets", "p_roe", "p_roa"}
+    assert top(d10o) == want
+    srcI = f"v2 {rel(OUT / 'fb21_direction_2010-12.csv')}"
+    sh = lambda d: d[(d.spec == "11a") & d.feature.isin(want)]
+    shr = lambda d: f"{sh(d).share_min.min():.1f}-{sh(d).share_max.max():.1f}%"
+    add(sec, "Lag 1 (printed from 2010-2012): log total assets, ROE and ROA are the top three in every seed, each about 12%",
+        "5.3 text, appendix_indicators", f"top three in every seed: {', '.join(sorted(top(d10o)))}; shares {shr(d10o)}", "",
+        f"in the top three in every seed: {', '.join(sorted(top(d10n))) or 'none'}; shares of the printed three {shr(d10n)}",
+        "BREAKS" if top(d10n) != want else ("HOLDS" if shr(d10n) == shr(d10o) else "CHANGES"), srcI,
+        "Section F tests the brief's guardrail on 2011-2012 (old top three there: assets, ROA, NIM); the paper prints "
+        "the 2010-2012 ranking.")
+    dirs = {"l_assets": "+", "p_roe": "-", "p_roa": "-"}
+    eo = {f: entry(d10o, "11a", f)[2] for f in dirs}
+    en = {f: entry(d10n, "11a", f)[2] for f in dirs}
+    assert eo == dirs
+    add(sec, "Lag 1 (2010-2012): larger banks higher risk; higher ROE or ROA lower risk, every seed",
+        "5.3 text, appendix_indicators", ", ".join(f"{k} {v}" for k, v in eo.items()), "",
+        ", ".join(f"{k} {v}" for k, v in en.items()), "HOLDS" if en == eo else "BREAKS", srcI)
+    nim_o, nim_n = entry(d10o, "11a", "p_nim"), entry(d10n, "11a", "p_nim")
+    add(sec, "Lag 1 (2010-2012): NIM ranks fourth in every seed; its direction holds in three of five",
+        "5.3 text, appendix_indicators", f"rank {nim_o[0]}, direction {nim_o[2]}", "",
+        f"rank {nim_n[0]}, direction {nim_n[2]}",
+        "HOLDS" if (nim_n[0], nim_n[2]) == (nim_o[0], nim_o[2]) else ("BREAKS" if nim_n[0] != "4" else "CHANGES"), srcI)
+
+
+def coverage_banks():
+    sec = "I. ORBIS coverage (3.1, supp:coverage), balance-sheet years 2009-2011, lag-1 sample"
+
+    def banks(base):
+        lo = pd.read_excel(base / "fb08" / "fb08_orbis_assets.xlsx", sheet_name="lag1_long")
+        return lo[lo.year.between(2009, 2011)].groupby("country_iso").n_with_assets.mean()
+    bo, bn = banks(OLD), banks(OUT)
+    csv = pd.read_csv(OLD / "fb08/supp_coverage_table_data.csv").set_index("country_iso").banks.dropna()
+    assert np.allclose(csv, bo.reindex(csv.index)), "banks method does not reproduce supp_coverage_table_data.csv"
+    so = coverage(OLD)[0]
+    for k, (nb_, cv) in COV_BANKS.items():
+        assert int(round(bo[k])) == nb_, (k, bo[k])
+        if cv is not None:
+            check(cv, so[k], f"coverage {k}", tol=0.005)
+    ch = [k for k in COV_BANKS if int(round(bo[k])) != int(round(bn[k]))]
+    add(sec, "Per-country banks column of supp:coverage (mean sample banks reporting total assets, 2009-2011)",
+        "supplement", "matches the printed table (asserted, banks and coverage)", "", f"{25 - len(ch)}/25 unchanged",
+        "HOLDS" if not ch else "CHANGES",
+        f"v2 {rel(OUT / 'fb08/fb08_orbis_assets.xlsx')} (lag1_long, n_with_assets)",
+        ("Changed: " + ", ".join(f"{k} {bo[k]:.0f} -> {bn[k]:.0f}" for k in ch)) if ch else "")
+
+
+def not_found():
+    sec = "O. Printed numbers without a v2 counterpart"
+    add(sec, "Crisis definition (Reinhart and Rogoff): matched sample 2,072 bank-years in 13 countries; 0.800 / 0.760 / "
+        "0.773 against the L&V reference 0.726 / 0.676 / 0.704; micro first 5/5, mi > in > ma 2/5; scores differ by at "
+        "most 0.05; extended 0.788 / 0.786 / 0.800 (0.692 / 0.742 / 0.709), ordering in 1/5; crisis share 71%",
+        "5.2, Table 3 Panel B, supp:robust-all", "old R&R runs (FB/21_rr_five_seeds.md)", "", "", "NOT FOUND",
+        "checked: FB/outputs/v2 (no R&R output), tools/paper_v2 (no R&R script), outputs/ of the five v2 trees",
+        "The R&R check is outside the v2 downstream spec (fb02-fb08, fb15, fb19, fb21, fb23, eqw, LOCO) and was not rerun "
+        "on v2 data, so these numbers are unverified for v2.")
+    add(sec, "Sample composition (supp:sample-composition) and between-country shares (supp:between-country)",
+        "supplement", "descriptive tables of the main pipeline", "", "", "NOT FOUND",
+        "checked: FB/outputs/v2 and tools/paper_v2 (no script produces them); the seed-42 tree's outputs/tables "
+        "(see the stale-file list)",
+        "No feedback-round script produces them; their source files in outputs/tables are not regenerated for v2.")
 
 
 # ---------------------------------------------------------------------------------------------- stale files
@@ -928,10 +1603,22 @@ def main():
     guardrails_eqw()
     guardrails_precrisis()
     guardrails_coverage()
+    coverage_banks()
     loss_2010_12()
+    table1_and_text()
+    thresholds_per_model()
+    robustness_tables()
+    precrisis_text()
+    not_found()
     df = pd.DataFrame(ROWS)
     same, readers = stale_files()
     counts = df.verdict.value_counts().to_dict()
+    bn_ = boot(OUT)
+    im_n = int(bn_[bn_["diff"] == "integrated - macro"].excludes_zero.sum())
+    fb15 = (OUT / "fb15_granularity_claims.txt").read_text(encoding="utf-8")
+    n_fail = fb15.count("[FAIL]")
+    so_ = pd.read_excel(MAIN / "outputs/precrisis_pre_v2/evaluation_lag1.xlsx", sheet_name="per_seed_year")
+    cee_o = so_[(so_.year == 2007) & (so_.dataset == "micro")].auroc_cee
 
     L = ["# v2 downstream: old vs v2 comparison", "",
          "Built by `tools/paper_v2/compare_old_v2.py` (branch v2-downstream). Every v2 value is read from the v2 outputs "
@@ -972,9 +1659,10 @@ def main():
           "tools/precrisis_evaluate.py); every tree's `outputs/precrisis/lag1` holds 50 fold files written on "
           "06-12-2026, none byte-identical to the moved-aside old copy. Old values come from "
           "`outputs/precrisis_pre_v2/evaluation_lag1.xlsx` (equal to the 23-09 result: micro 2007 AUROC 0.766-0.807, "
-          "CEE 0.507-0.681). Rule 1 = 2007 AUROC above 0.851 in all five seeds (point estimate); rule 2 (supporting) = "
+          f"CEE {cee_o.min():.3f}-{cee_o.max():.3f}). Rule 1 = 2007 AUROC above 0.851 in all five seeds (point estimate); rule 2 (supporting) = "
           "AUROC within the 11 CEE countries, read here as 'above 0.5 in every seed', the reading behind the old claim. "
-          "The v2 LOCO panel has fewer bank-years (1,836 against 1,901).",
+          f"The v2 LOCO panel has fewer bank-years ({LOCO_BANKYEARS['v2']:,} against {LOCO_BANKYEARS['old']:,}; sum of "
+          "n_banks over the held-out country-years of one seed, configuration and model).",
           "- **Persistence (bank-year).** No v2 script recomputes fb09's bank-year benchmark, so this script does it "
           "with fb09's method on the v2 trees (labels from the stored prediction store, country from the v2 "
           "`me_merged_*` panels, never from the stale `outputs/tables/panel_index_*` copies).",
@@ -987,8 +1675,17 @@ def main():
           "this reproduces 4/48 for seed 42.",
           "- **Section J** checks the 09_*.md claims on their own window (2010-2012). The paper now uses 2011-2012 "
           "(sections A-C); J is listed for completeness.",
-          "- **fb15 v2 [FAIL] line.** `fb15_granularity_claims.txt` reports one FAIL ('integrated vs macro excludes zero "
-          "in 5 of 20'): v2 gives 3 of 20. It is reported in section E.", ""]
+          f"- **fb15 v2 [FAIL] lines.** `fb15_granularity_claims.txt` reports {n_fail} FAIL line(s); the claim 'integrated "
+          f"vs macro excludes zero in 5 of 20' gives {im_n} of 20 in v2. It is reported in section E.",
+          "- **Sections K-O (final review).** Every number printed in 05_results.tex, supplement.tex, appendix_loss.tex "
+          "and appendix_indicators.tex that comes from the feedback-round outputs (fb02-fb08, fb15, fb19, fb21, fb23, "
+          "eqw, LOCO) and was not yet a row. Each printed value is transcribed into the script and asserted against the "
+          "old outputs; the per-model tables are one row per model. The lag-1 column of appendix_indicators and the 5.3 "
+          "sentence on the top three indicators use the 2010-2012 window (fb21_direction_2010-12.csv), not 2011-2012. "
+          "Numbers whose source is outside this branch are listed in section O as NOT FOUND.",
+          "- **Row alignment.** fb02_v2, fb06_v2, tools/eqw_score.py and the bank-year persistence here assert that the "
+          "panel's country sequence for each test year equals `outputs/results/<nb>/test_ids.parquet` of the seed tree "
+          "whose predictions are scored (`v2paths.check_test_rows`).", ""]
     L += ["## Stale files in outputs/tables", "",
           f"Files in `{MAIN.as_posix()}/outputs/tables` that are byte-identical (SHA-256) to the same file in the old "
           "seed-42 repository's `outputs/tables`. They were not regenerated for v2 and must never be read as v2 values. "
@@ -998,16 +1695,16 @@ def main():
     for name in same:
         L.append(f"| {name} | {', '.join(readers[name]) if readers[name] else 'none'} |")
     L += ["", "Notes: `tools/paper_v2/fb21_v2.py` reads `indicator_check_micro.csv` only for an informational, "
-          "non-asserting compare (its docstring says the file is stale). `tools/paper_v2/fb06_v2.py` falls back to "
-          "`panel_index_<kind>.parquet` only when `data/engineered/parquet_saves/me_merged_<kind>.parquet` is missing; "
-          "both v2 panels exist in the seed-42 tree, so the fallback is not used. `tools/eqw_score.py` names the stale "
+          "non-asserting compare (its docstring says the file is stale). `tools/paper_v2/fb06_v2.py` no longer falls "
+          "back to `panel_index_<kind>.parquet`; it raises if `data/engineered/parquet_saves/me_merged_<kind>.parquet` "
+          "is missing. `tools/eqw_score.py` names the stale "
           "panel index only in a comment and reads the v2 `me_merged_<kind>` panels (commit a31846f). The other "
           "`tools/*.py` hits are the original pipeline tools that produced these files (`indicator_check.py` and "
           "`bump_seed_check.py` write to the old repository; `granularity_all_configs.py` and "
           "`region_benchmark_testyears.py` read the stale panel index and write the stale xlsx). None of them is part "
           "of the v2 downstream run, and no v2 value in this report comes from any file in this list.", ""]
     report = "\n".join(L)
-    assert "—" not in report, "no em dashes in the report"
+    assert "—" not in report and "–" not in report, "no em or en dashes in the report"
     out("REPORT_v2_downstream.md").write_text(report, encoding="utf-8")
     print(f"written {out('REPORT_v2_downstream.md')}")
     print("verdicts:", counts)
