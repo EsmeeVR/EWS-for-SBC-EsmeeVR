@@ -28,8 +28,9 @@ YEARS = [2010, 2011, 2012]
 
 
 def panel_index(kind):
-    # committed country/year index of the lag-1 panel (same file the original script reads)
-    return pd.read_parquet(HERE / f"outputs/tables/panel_index_{kind}.parquet")
+    # v2: country/year index from the v2 lag-1 panel (row order verified equal to outputs/results/<nb>/test_ids.parquet).
+    # outputs/tables/panel_index_*.parquet is a stale copy of the old repo's file (pre entity screen) and is not used.
+    return pd.read_parquet(HERE / f"data/engineered/parquet_saves/me_merged_{kind}.parquet", columns=["country_iso", "year"])
 
 
 def stores():
