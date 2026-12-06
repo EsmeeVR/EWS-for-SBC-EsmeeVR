@@ -190,4 +190,4 @@ with pd.ExcelWriter(v2paths.out("fb19", "fb19_attribution.xlsx")) as w:
     for k, v in sheets.items():
         v.to_excel(w, sheet_name=k[:31], index=False)
 v2paths.out("fb19", "fb19_attribution.txt").write_text("\n".join(lines), encoding="utf-8")
-say("\nALL DONE, written to", OUT.parent)
+say("\nALL DONE, written to", OUT)

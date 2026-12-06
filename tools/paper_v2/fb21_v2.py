@@ -1,5 +1,5 @@
 """fb21 (15-11-2026): copy of tools/indicator_check.py with a test-year window (argv: 2010-12 or
-2011-12). Same method; 2010-12 must reproduce outputs/tables/indicator_check_micro.csv. Read-only on the repos.
+2011-12). Same method. Read-only on the repos. The 2010-12 compare against outputs/tables/indicator_check_micro.csv is informational only: that reference is a stale byte-identical copy of the old repo's file (not regenerated in v2), so it is not a validation.
 v2 copy (06-12-2026): seed trees and panel from v2paths, output under outputs/v2/. Computation unchanged. Added: for the 2010-12 window the result is compared at the end with the v2 seed-42 tree's own outputs/tables/indicator_check_micro.csv (max abs difference per numeric column, printed; the script does not assert).
 """
 """
@@ -104,7 +104,7 @@ if WIN == "2010-12":
     ref = pd.read_csv(MAIN / "outputs/tables/indicator_check_micro.csv")
     key = ["spec", "feature"]
     cmp_ = summ.merge(ref, on=key, suffixes=("", "_ref"))
-    print(f"\nReproduction check vs the v2 tree's indicator_check_micro.csv: {len(cmp_)} of {len(ref)} rows matched")
+    print(f"\nInformational compare vs the v2 tree's (stale) indicator_check_micro.csv: {len(cmp_)} of {len(ref)} rows matched")
     for c in ["rank_min", "rank_max", "share_min", "share_max", "rho_median", "seeds_up", "seeds_down"]:
         print(f"  max abs diff {c}: {(cmp_[c] - cmp_[c + '_ref']).abs().max():.3g}")
     print(f"  direction_all_seeds identical: {bool((cmp_.direction_all_seeds == cmp_.direction_all_seeds_ref).all())}")

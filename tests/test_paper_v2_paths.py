@@ -45,3 +45,26 @@ def test_static_guard_no_old_repo_and_no_writes_outside_out():
                 continue
             if WRITERS.search(line):
                 assert OK.search(line), f"{f.name}:{n} writes outside out(): {line.strip()}"
+
+
+def test_loss_chain_files_exist_and_compile():
+    for name in ["fb03", "fb04", "fb05", "fb06", "fb07", "fb15"]:
+        f = PKG / f"{name}_v2.py"
+        assert f.is_file(), f
+        compile(f.read_text(encoding="utf-8"), str(f), "exec")
+    assert (PKG / "fb04_run_all_v2.py").is_file()
+
+
+def test_fb15_v2_does_not_edit_paper_files():
+    src = (PKG / "fb15_v2.py").read_text(encoding="utf-8")
+    # code only: the docstring mentions what was dropped
+    code = src.split('"""', 2)[2]
+    for bad in ("shutil", ".tex", "copy2", "Terugkoppeling", "old/"):
+        assert bad not in code, bad
+
+
+def test_fb04_v2_refuses_out_dir_outside_v2(tmp_path):
+    import subprocess, sys
+    r = subprocess.run([sys.executable, str(PKG / "fb04_v2.py"), str(v2paths.MAIN), "11a", "42", str(tmp_path)],
+                       capture_output=True, text=True)
+    assert r.returncode != 0 and "outside" in r.stderr
