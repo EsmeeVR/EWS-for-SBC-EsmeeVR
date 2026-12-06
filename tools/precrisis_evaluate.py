@@ -17,8 +17,8 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-ROOTS = {42: ".", 7: "../thesis-ews-final-s7", 13: "../thesis-ews-final-s13",
-         27: "../thesis-ews-final-s27", 99: "../thesis-ews-final-s99"}
+ROOTS = {42: ".", 7: "../thesis-ews-v2-s7", 13: "../thesis-ews-v2-s13",
+         27: "../thesis-ews-v2-s27", 99: "../thesis-ews-v2-s99"}
 WEST = {"AUT", "BEL", "DNK", "FIN", "FRA", "DEU", "GRC", "IRL", "ITA", "LUX", "NLD", "PRT", "ESP", "SWE"}
 MODELS = ["logistic_regression", "decision_tree", "random_forest", "xgboost", "lightgbm", "mlp"]
 REGION_RULE = 0.851

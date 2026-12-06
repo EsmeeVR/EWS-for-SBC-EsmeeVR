@@ -3,7 +3,7 @@ Numbers: country-year levels from outputs/v2/window2011/C_countryyear_per_model_
 fb06_window_2011.xlsx sheet C_bootstrap_2011_12 (both written by fb06_v2).
 Claims of the 15-11 version, checked against the v2 data (seed 42 unless stated):
   - micro gains in every specification; macro and integrated move less and in both directions
-  - micro first in every specification and seed, with and without LR
+  - micro first in every specification and seed, with and without LR (NEW in v2: not among the original's asserts)
   - micro gap to both others excludes zero in every specification and seed
   - integrated vs macro excludes zero in 5 of 20 seed x specification combinations
   - country model = bank-level macro in seed 42, below micro and integrated in 5/5 (fb06 txt, printed there)
