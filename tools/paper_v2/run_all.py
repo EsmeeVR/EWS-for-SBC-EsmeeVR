@@ -95,8 +95,12 @@ class Runner:
             print(f"DRY {name}: cwd={cwd} :: {' '.join(cmd)}", flush=True)
             return 0
         self.say(f"START {name}")
-        with open(v2paths.out("logs", f"{name}.log"), "w", encoding="utf-8") as f:
-            rc = subprocess.run(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT).returncode
+        try:
+            with open(v2paths.out("logs", f"{name}.log"), "w", encoding="utf-8") as f:
+                rc = subprocess.run(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT).returncode
+        except Exception as e:  # launch failure (py not found, log not writable, ...)
+            self.say(f"FAILED {name} (could not run: {type(e).__name__}: {e})")
+            return -1
         self.say(f"{'DONE' if rc == 0 else 'FAILED'} {name} (exit {rc})")
         return rc
 
@@ -109,14 +113,31 @@ def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     groups = a.only or GROUPS
     r = Runner(a.dry_run)
+    try:
+        run_groups(r, groups, a.dry_run)
+    except BaseException as e:  # last resort: make the failure visible in the log
+        r.say(f"FAILED runner aborted ({type(e).__name__}: {e})")
+        raise
+    finally:
+        r.say("ALL DONE")
+        if not a.dry_run:
+            import ctypes
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000000)
+
+
+def run_groups(r, groups, dry_run):
     chain_ok = True
     for g in GROUPS:
         if g not in groups:
             continue
         r.say(f"GROUP {g}")
         if g == "loco":
-            for m in move_precrisis_aside([v2paths.SEEDS[s] for s in SEEDS], dry_run=a.dry_run):
-                r.say("MOVE " + m)
+            try:
+                for m in move_precrisis_aside([v2paths.SEEDS[s] for s in SEEDS], dry_run=dry_run):
+                    r.say("MOVE " + m)
+            except Exception as e:
+                r.say(f"FAILED move-aside ({type(e).__name__}: {e}); LOCO group aborted, no LOCO step launched")
+                continue
         evaluate_ok = True
         for grp, name, cmd, cwd in steps():
             if grp != g:
@@ -133,10 +154,6 @@ def main(argv=None):
                     chain_ok = False
                 if g == "loco":
                     evaluate_ok = False
-    r.say("ALL DONE")
-    if not a.dry_run:
-        import ctypes
-        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000)
 
 
 if __name__ == "__main__":
