@@ -51,3 +51,7 @@ outputs/run_logs/
 
 # Test identifiers saved next to stored predictions carry bank_id (bank level).
 outputs/results/**/test_ids.parquet
+
+# Equal country-year weighting check: large run pickles stay out (scores/summary committed later)
+outputs/eqweight/**/*.pkl
+outputs/eqweight/**/*.parquet

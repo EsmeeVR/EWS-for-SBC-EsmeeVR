@@ -43,6 +43,45 @@ RESULT_COLUMNS = [
 # between runs. A fixed thread count (and LightGBM's deterministic mode) makes reruns reproducible.
 N_JOBS = 4
 
+# --- Robustness check: equal country-year weights in training (branch eqweight-2026-10) ---------------
+# EWS_SEED sets every random_state and the Optuna TPE seed (the v2 seed trees -s7/-s13/-s27/-s99 replaced
+# 42 by hand in the same places). EWS_EQW=1 switches on equal country-year weighting in training. With
+# EWS_SEED=42 and EWS_EQW unset or 0 the code path is the published one.
+#
+# Equal country-year weighting: the crisis label is set per country-year but repeated over that
+# country-year's banks, so a country with many banks weighs more in estimation. With EWS_EQW=1 every
+# training row gets
+#     w_i = 1 / n_ct(i)                     (n_ct = rows of the row's country-year in THIS training set)
+# so every country-year has total weight 1, then a class-balance factor computed on these weights,
+#     w_i *= W / (2 * W_k(i))               (W = sum of w, W_k = sum of w in the row's class k)
+# which is sklearn's 'balanced' rule applied to weighted counts (W_k = number of country-years of class
+# k), and finally w is rescaled to mean 1 so regularisation and min_child_weight keep their scale.
+# class_weight='balanced' and scale_pos_weight are then switched off for every model, so imbalance is
+# corrected once, inside w, and all six models get the same weights through sample_weight. Weights
+# are recomputed for every training set: inner_train in tuning, the full (RT1-filtered) window in the
+# outer fit. Evaluation is unweighted and unchanged.
+import os
+SEED = int(os.environ.get('EWS_SEED', '42'))
+EQUAL_CY_WEIGHT = os.environ.get('EWS_EQW', '0') == '1'
+CLASS_WEIGHT = None if EQUAL_CY_WEIGHT else 'balanced'
+
+
+def _spw(n_neg_ratio):
+    """scale_pos_weight for XGBoost/LightGBM: the class ratio, or 1 when the weights already balance."""
+    return 1.0 if EQUAL_CY_WEIGHT else n_neg_ratio
+
+
+def country_year_weights(df, country_col, target):
+    """Equal country-year weights times a class-balance factor on the weighted data, mean 1 (see above)."""
+    n_ct = df.groupby([country_col, 'year'])[target].transform('size').to_numpy(dtype=float)
+    w = 1.0 / n_ct
+    y = df[target].to_numpy()
+    W, W_pos, W_neg = w.sum(), w[y == 1].sum(), w[y == 0].sum()
+    if W_pos > 0 and W_neg > 0:
+        w = w * np.where(y == 1, W / (2 * W_pos), W / (2 * W_neg))
+    return w / w.mean()
+
+
 # MLP architectures are tuned as strings (Optuna categoricals only accept primitives) and decoded here
 MLP_ARCHS = {'32': (32,), '64': (64,), '128': (128,), '64_32': (64, 32), '128_64': (128, 64)}
 
@@ -146,7 +185,7 @@ def run_model(model, X_train, y_train, X_test, y_test, metadata, sample_weight=N
     return result
 
 
-def get_objective(model_name, X_tr_raw, y_tr, X_vl_raw, y_vl, n_neg_ratio):
+def get_objective(model_name, X_tr_raw, y_tr, X_vl_raw, y_vl, n_neg_ratio, sample_weight=None):
     """
     Returns an Optuna objective function for the given model type.
 
@@ -180,7 +219,7 @@ def get_objective(model_name, X_tr_raw, y_tr, X_vl_raw, y_vl, n_neg_ratio):
             # lbfgs is the recommended solver for L2; faster and more stable than saga for small-medium data.
             model = LogisticRegression(
                 solver='lbfgs', C=C,
-                max_iter=1000, class_weight='balanced', random_state=42
+                max_iter=1000, class_weight=CLASS_WEIGHT, random_state=SEED
             )
 
         elif model_name == 'random_forest':
@@ -189,7 +228,7 @@ def get_objective(model_name, X_tr_raw, y_tr, X_vl_raw, y_vl, n_neg_ratio):
                 max_depth=trial.suggest_int('max_depth', 3, 20),
                 min_samples_leaf=trial.suggest_int('min_samples_leaf', 1, 20),
                 max_features=trial.suggest_categorical('max_features', ['sqrt', 'log2', 0.5]),
-                class_weight='balanced', random_state=42,
+                class_weight=CLASS_WEIGHT, random_state=SEED,
             )
 
         elif model_name == 'xgboost':
@@ -199,8 +238,8 @@ def get_objective(model_name, X_tr_raw, y_tr, X_vl_raw, y_vl, n_neg_ratio):
                 learning_rate=trial.suggest_float('learning_rate', 0.01, 0.3, log=True),
                 subsample=trial.suggest_float('subsample', 0.5, 1.0),
                 min_child_weight=trial.suggest_int('min_child_weight', 1, 10),
-                scale_pos_weight=n_neg_ratio,
-                eval_metric='logloss', random_state=42, n_jobs=N_JOBS  # A12
+                scale_pos_weight=_spw(n_neg_ratio),
+                eval_metric='logloss', random_state=SEED, n_jobs=N_JOBS  # A12
             )
 
         elif model_name == 'mlp':
@@ -219,14 +258,14 @@ def get_objective(model_name, X_tr_raw, y_tr, X_vl_raw, y_vl, n_neg_ratio):
                 alpha=trial.suggest_float('alpha', 1e-5, 1e-2, log=True),
                 max_iter=5000,
                 tol=1e-3,  # relaxed from default 1e-4 - suppresses warnings on flat loss landscapes without affecting AUROC
-                random_state=42
+                random_state=SEED
             )
 
         elif model_name == 'decision_tree':
             model = DecisionTreeClassifier(
                 max_depth=trial.suggest_int('max_depth', 2, 15),
                 min_samples_leaf=trial.suggest_int('min_samples_leaf', 1, 30),
-                class_weight='balanced', random_state=42
+                class_weight=CLASS_WEIGHT, random_state=SEED
             )
 
         elif model_name == 'lightgbm':
@@ -243,14 +282,17 @@ def get_objective(model_name, X_tr_raw, y_tr, X_vl_raw, y_vl, n_neg_ratio):
                 subsample=trial.suggest_float('subsample', 0.5, 1.0),
                 subsample_freq=1,  # A37: LightGBM only bags rows when subsample_freq > 0; at 0 the tuned subsample had no effect
                 min_child_samples=trial.suggest_int('min_child_samples', 5, 30),
-                scale_pos_weight=n_neg_ratio,
-                random_state=42, verbose=-1,
+                scale_pos_weight=_spw(n_neg_ratio),
+                random_state=SEED, verbose=-1,
                 n_jobs=N_JOBS, deterministic=True, force_row_wise=True  # A12: reproducible threading
             )
 
         # MLP has no class_weight parameter - pass sample_weight to handle class imbalance
         # All other models already handle imbalance via class_weight / scale_pos_weight
-        if model_name == 'mlp':
+        if sample_weight is not None:
+            # EQW: country-year x class weights for every model (class_weight/scale_pos_weight are off)
+            model.fit(X_tr, y_tr, sample_weight=sample_weight)
+        elif model_name == 'mlp':
             sw = np.where(y_tr == 1, n_neg_ratio, 1.0)
             model.fit(X_tr, y_tr, sample_weight=sw)
         else:
@@ -276,7 +318,7 @@ def build_final_model(model_name, best_params, n_neg_ratio, X_train_imp, X_test_
         model = LogisticRegression(
             solver='lbfgs',
             C=best_params.get('C', 1.0),
-            max_iter=1000, class_weight='balanced', random_state=42
+            max_iter=1000, class_weight=CLASS_WEIGHT, random_state=SEED
         )
 
     elif model_name == 'random_forest':
@@ -287,7 +329,7 @@ def build_final_model(model_name, best_params, n_neg_ratio, X_train_imp, X_test_
             max_depth=best_params.get('max_depth', None),
             min_samples_leaf=best_params.get('min_samples_leaf', 1),
             max_features=best_params.get('max_features', 'sqrt'),
-            class_weight='balanced', random_state=42
+            class_weight=CLASS_WEIGHT, random_state=SEED
         )
 
     elif model_name == 'xgboost':
@@ -299,8 +341,8 @@ def build_final_model(model_name, best_params, n_neg_ratio, X_train_imp, X_test_
             learning_rate=best_params.get('learning_rate', 0.1),
             subsample=best_params.get('subsample', 1.0),
             min_child_weight=best_params.get('min_child_weight', 1),
-            scale_pos_weight=n_neg_ratio,
-            eval_metric='logloss', random_state=42, n_jobs=N_JOBS  # A12
+            scale_pos_weight=_spw(n_neg_ratio),
+            eval_metric='logloss', random_state=SEED, n_jobs=N_JOBS  # A12
         )
 
     elif model_name == 'mlp':
@@ -315,7 +357,7 @@ def build_final_model(model_name, best_params, n_neg_ratio, X_train_imp, X_test_
             alpha=best_params.get('alpha', 1e-4),
             max_iter=5000,
             tol=1e-3,  # relaxed from default 1e-4 - suppresses warnings on flat loss landscapes without affecting AUROC
-            random_state=42
+            random_state=SEED
         )
 
     elif model_name == 'decision_tree':
@@ -324,7 +366,7 @@ def build_final_model(model_name, best_params, n_neg_ratio, X_train_imp, X_test_
         model = DecisionTreeClassifier(
             max_depth=best_params.get('max_depth', 5),
             min_samples_leaf=best_params.get('min_samples_leaf', 5),
-            class_weight='balanced', random_state=42
+            class_weight=CLASS_WEIGHT, random_state=SEED
         )
 
     elif model_name == 'lightgbm':
@@ -339,8 +381,8 @@ def build_final_model(model_name, best_params, n_neg_ratio, X_train_imp, X_test_
             subsample=best_params.get('subsample', 1.0),
             subsample_freq=1,  # A37: without it the subsample parameter is inert
             min_child_samples=best_params.get('min_child_samples', 20),
-            scale_pos_weight=n_neg_ratio,
-            random_state=42, verbose=-1,
+            scale_pos_weight=_spw(n_neg_ratio),
+            random_state=SEED, verbose=-1,
             n_jobs=N_JOBS, deterministic=True, force_row_wise=True  # A12
         )
 
@@ -411,7 +453,12 @@ def prepare_window(train_full, use_rt1, country_col, target):
     n_pos_inner = (y_inner_train == 1).sum()
     inner_ratio = (y_inner_train == 0).sum() / n_pos_inner if n_pos_inner > 0 else 1.0
 
+    # EQW: weights recomputed on each training set actually fitted (None in the published path)
+    sw_train = country_year_weights(train, country_col, target) if EQUAL_CY_WEIGHT else None
+    sw_inner = country_year_weights(inner_train, country_col, target) if EQUAL_CY_WEIGHT else None
+
     return dict(train=train, y_train=y_train, n_neg_ratio=n_neg_ratio, inner_ratio=inner_ratio,
+                sw_train=sw_train, sw_inner=sw_inner,
                 inner_train=inner_train, inner_val=inner_val,
                 y_inner_train=y_inner_train, y_inner_val=y_inner_val,
                 inner_val_years=inner_val_years,
@@ -427,8 +474,9 @@ def tune_params(model_name, w, cols, n_trials):
         w['inner_train'][cols], w['y_inner_train'],
         w['inner_val'][cols],   w['y_inner_val'],
         w['inner_ratio'],
+        sample_weight=w.get('sw_inner'),
     )
-    study = optuna.create_study(direction='maximize', sampler=optuna.samplers.TPESampler(seed=42))
+    study = optuna.create_study(direction='maximize', sampler=optuna.samplers.TPESampler(seed=SEED))
     study.optimize(objective, n_trials=n_trials, show_progress_bar=False)
     return study.best_params
 
@@ -440,7 +488,10 @@ def outer_model(model_name, best_params, w, test, cols):
     X_test_imp  = imputer.transform(test[cols])
     model, X_train_final, X_test_final = build_final_model(
         model_name, best_params, w['n_neg_ratio'], X_train_imp, X_test_imp, cols)
-    sw = np.where(w['y_train'] == 1, w['n_neg_ratio'], 1.0) if model_name == 'mlp' else None
+    if w.get('sw_train') is not None:
+        sw = w['sw_train']  # EQW: every model, class balance included in the weights
+    else:
+        sw = np.where(w['y_train'] == 1, w['n_neg_ratio'], 1.0) if model_name == 'mlp' else None
     return model, X_train_final, X_test_final, sw
 
 
@@ -577,7 +628,7 @@ def _auroc_ranks(y_true, y_score):
     return (ranks[y_true == 1].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg)
 
 
-def cluster_bootstrap_auroc_diff(y_true, score_a, score_b, clusters, n_boot=2000, seed=42):
+def cluster_bootstrap_auroc_diff(y_true, score_a, score_b, clusters, n_boot=2000, seed=SEED):
     """A33: country-cluster bootstrap for AUROC(a) - AUROC(b) on the same observations.
 
     DeLong treats every bank-year as an independent observation, but the crisis label and every macro
@@ -634,7 +685,7 @@ def holm_adjust(pvals):
     return adj
 
 
-def add_cluster_bootstrap(delong_df, proba_store, clusters_by_year, n_boot=2000, seed=42):
+def add_cluster_bootstrap(delong_df, proba_store, clusters_by_year, n_boot=2000, seed=SEED):
     """A33: add country-cluster bootstrap columns to the DeLong table built in 11a-d.
 
     clusters_by_year : {test_year: array of country codes}, in the row order of the test set, which is
