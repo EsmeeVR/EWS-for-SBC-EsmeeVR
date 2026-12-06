@@ -12,6 +12,26 @@ FB = HOME / "OneDrive" / "AA MSc Thesis" / "Writing" / "Paper IJF" / "feedback-o
 OUT = FB / "outputs" / "v2"
 
 
+_TEST_IDS = {}
+
+
+def check_test_rows(repo, nb, year, countries):
+    """Row-alignment guard: the panel's country_iso sequence for one test year must equal the stored
+    outputs/results/<nb>/test_ids.parquet of the seed tree `repo` (sorted by row, filtered on test_year).
+    Raises AssertionError on any difference. Read only."""
+    key = (str(repo), nb)
+    if key not in _TEST_IDS:
+        import pandas as pd
+        _TEST_IDS[key] = pd.read_parquet(Path(repo) / "outputs" / "results" / nb / "test_ids.parquet",
+                                         columns=["test_year", "row", "country_iso"])
+    t = _TEST_IDS[key]
+    t = t[t.test_year == year].sort_values("row")
+    stored = t.country_iso.tolist()
+    got = [str(c) for c in countries]
+    assert stored == got, (f"panel rows for {nb} {year} do not match {repo}/outputs/results/{nb}/test_ids.parquet "
+                           f"({len(got)} panel rows, {len(stored)} stored)")
+
+
 def out(*parts) -> Path:
     """OUT joined with parts; creates the parent directories. Raises if the result is not inside OUT."""
     p = OUT.joinpath(*[str(x) for x in parts])

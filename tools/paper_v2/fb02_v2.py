@@ -18,6 +18,7 @@ labels and macro data are shared across its banks and correlated over time); 200
 of the six-model mean, and of the paired differences between configurations.
 
 v2 copy (06-12-2026): reads the v2 seed trees via v2paths, writes under feedback-oct/outputs/v2/. Computation unchanged.
+Guard (final review): the panel rows of every test year must equal that seed's outputs/results/<nb>/test_ids.parquet.
 """
 import pickle
 import sys
@@ -54,6 +55,7 @@ def panel_index(kind):
 
 # ---- country-year scores: (seed, spec, model, config, year) -> Series indexed by country (mean prob), labels
 cy_scores, cy_labels = {}, {}
+CHECKED = set()
 for seed, repo in SEEDS.items():
     for spec, (nb, panel, lag) in SPECS.items():
         ps = pickle.load(open(repo / f"outputs/results/{nb}/proba_store_final.pkl", "rb"))
@@ -67,6 +69,9 @@ for seed, repo in SEEDS.items():
                         continue
                     y, p = ps[k]
                     assert len(c) == len(y), (seed, spec, k)
+                    if (seed, nb, yr) not in CHECKED:  # row-alignment guard against this seed's test_ids
+                        v2paths.check_test_rows(repo, nb, yr, c)
+                        CHECKED.add((seed, nb, yr))
                     g = pd.DataFrame({"c": c, "y": y, "p": p}).groupby("c").agg(y=("y", "max"), p=("p", "mean"))
                     cy_scores[(seed, spec, mdl, cfg, yr)] = g["p"]
                     cy_labels[(spec, yr)] = g["y"]

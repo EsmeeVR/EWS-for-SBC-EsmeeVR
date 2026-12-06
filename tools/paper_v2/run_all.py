@@ -9,8 +9,8 @@ Step groups, in order:
   loco   move outputs/precrisis aside (per tree, only if precrisis_pre_v2 does not exist yet), then
          tools/precrisis_loco.py for seeds 42, 7, 13, 27, 99 (lag 1), then tools/precrisis_evaluate.py --lag 1
 
-A failed step is logged and the run continues, except that the chain stops. Each step's stdout/stderr goes to
-FB/outputs/v2/logs/<step>.log. Progress log: C:\Users\esmvr\v2_downstream.log ('[dd-mm HH:MM]' lines), last line
+A failed step is logged and the run continues, except that the chain stops. Each step's stdout/stderr is appended to
+FB/outputs/v2/logs/<step>.log (one '===== run start' header per run). Progress log: C:\Users\esmvr\v2_downstream.log ('[dd-mm HH:MM]' lines), last line
 'ALL DONE'. Windows is kept awake (SetThreadExecutionState) while the process runs. Never stages or commits anything.
 --dry-run prints the commands and the move plan and touches nothing.
 """
@@ -96,7 +96,10 @@ class Runner:
             return 0
         self.say(f"START {name}")
         try:
-            with open(v2paths.out("logs", f"{name}.log"), "w", encoding="utf-8") as f:
+            # append mode with a run-start header, so a restart keeps the earlier step logs
+            with open(v2paths.out("logs", f"{name}.log"), "a", encoding="utf-8") as f:
+                f.write(f"\n===== run start {datetime.datetime.now():%d-%m-%Y %H:%M:%S} :: {' '.join(cmd)} =====\n")
+                f.flush()
                 rc = subprocess.run(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT).returncode
         except Exception as e:  # launch failure (py not found, log not writable, ...)
             self.say(f"FAILED {name} (could not run: {type(e).__name__}: {e})")

@@ -15,6 +15,8 @@ Output: feedback-oct/outputs/v2/window2011/fb06_window_2011.xlsx + fb06_window_2
 
 v2 copy (06-12-2026): reads the v2 seed trees and outputs/v2/fb05_loss_rule_full.xlsx; writes under
 outputs/v2/window2011/. Computation unchanged.
+Guards (final review): the panel rows of every test year must equal that seed's outputs/results/<nb>/test_ids.parquet;
+no fallback to the stale outputs/tables/panel_index_<kind>.parquet (raises if the v2 panel is missing).
 """
 import pickle
 import sys
@@ -208,14 +210,16 @@ say("=" * 100)
 
 
 def panel_index(kind):
-    """Read only (no write to the worktree): the gitignored panel if present, else the committed index."""
+    """Read only: the v2 panel me_merged_<kind>. Raises if it is missing (the panel index copies in outputs/tables are
+    stale copies of the old repository's files and are never used)."""
     panel = MAIN / f"data/engineered/parquet_saves/me_merged_{kind}.parquet"
-    if panel.exists():
-        return pd.read_parquet(panel, columns=["country_iso", "year"])
-    return pd.read_parquet(MAIN / f"outputs/tables/panel_index_{kind}.parquet")
+    if not panel.exists():
+        raise FileNotFoundError(f"v2 panel {panel} is missing; refusing to fall back to a stale panel index")
+    return pd.read_parquet(panel, columns=["country_iso", "year"])
 
 
 cy_scores, cy_labels, cty_model = {}, {}, {}
+CHECKED = set()
 for seed, repo in SEEDS.items():
     for spec, (nb, panel, lag, gran) in SPECS.items():
         ps = pickle.load(open(repo / f"outputs/results/{nb}/proba_store_final.pkl", "rb"))
@@ -229,6 +233,9 @@ for seed, repo in SEEDS.items():
                         continue
                     y, p = ps[k]
                     assert len(c) == len(y), (seed, spec, k)
+                    if (seed, nb, yr) not in CHECKED:  # row-alignment guard against this seed's test_ids
+                        v2paths.check_test_rows(repo, nb, yr, c)
+                        CHECKED.add((seed, nb, yr))
                     g = pd.DataFrame({"c": c, "y": y, "p": p}).groupby("c").agg(y=("y", "max"), p=("p", "mean"))
                     cy_scores[(seed, spec, mdl, cfg, yr)] = g["p"]
                     cy_labels[(spec, yr)] = g["y"]

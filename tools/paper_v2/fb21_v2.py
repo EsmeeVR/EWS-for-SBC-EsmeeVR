@@ -13,7 +13,8 @@ baseline_t1. Per seed and model:
     at least 5 of 6 models agree in sign, and at least 80% of evaluable models are monotone.
 Across seeds it reports the rank range, the share range, and in how many seeds the direction is reportable
 with the same sign. Reads the local SHAP parquets and the lagged panels (both gitignored, bank-level); it
-writes only aggregates: outputs/tables/indicator_check_micro.csv.
+writes only aggregates. The original tool wrote outputs/tables/indicator_check_micro.csv; this v2 copy writes
+feedback-oct/outputs/v2/fb21_direction_<window>.csv (through v2paths.out) and nothing under outputs/tables.
 """
 from pathlib import Path
 import numpy as np

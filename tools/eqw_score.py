@@ -8,6 +8,7 @@ over the six models and over the five without LR. Done for:
   eqw1      : this branch, equal country-year weights
 Writes outputs/eqweight/eqw_scores.xlsx in this worktree only. Also reports the reproduction check:
 max absolute difference in predictions and AUROCs between eqw0 and published.
+Guard: the panel rows of every test year must equal outputs/results/<nb>/test_ids.parquet of that seed's v2 tree.
 """
 import pickle
 import sys
@@ -42,6 +43,7 @@ def stores():
 
 
 rows, loaded = [], {}
+CHECKED = set()
 for nb, seed, run, path in stores():
     if not path.exists():
         continue
@@ -58,6 +60,9 @@ for nb, seed, run, path in stores():
                     continue
                 y, p = ps[k]
                 assert len(c) == len(y), (nb, seed, run, k)
+                if (seed, nb, yr) not in CHECKED:  # row-alignment guard against this seed's v2 tree test_ids
+                    v2paths.check_test_rows(PUBLISHED[seed], nb, yr, c)
+                    CHECKED.add((seed, nb, yr))
                 cy = (pd.DataFrame({"c": c, "y": y, "p": p}).groupby("c")
                       .agg(y=("y", "max"), p=("p", "mean")))
                 rows.append({"nb": nb, "set": set_name, "seed": seed, "run": run, "model": mdl,
