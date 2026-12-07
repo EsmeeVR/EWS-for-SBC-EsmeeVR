@@ -1,165 +1,165 @@
 {
  "inner_validation_countries": [
-  "DEU",
-  "ESP",
-  "HRV",
-  "ITA",
-  "PRT",
-  "SVK"
+  "BEL",
+  "FIN",
+  "GRC",
+  "IRL",
+  "LTU",
+  "PRT"
  ],
  "models": {
   "micro|logistic_regression": {
    "params": {
-    "C": 0.00012666337284957855
+    "C": 0.00010001781664438895
    },
-   "inner_auroc": 0.5729522767674005
+   "inner_auroc": 0.6414030692139054
   },
   "micro|random_forest": {
    "params": {
-    "n_estimators": 176,
-    "max_depth": 12,
+    "n_estimators": 247,
+    "max_depth": 3,
     "min_samples_leaf": 16,
     "max_features": 0.5
    },
-   "inner_auroc": 0.6142485983864352
+   "inner_auroc": 0.6606952709051049
   },
   "micro|xgboost": {
    "params": {
-    "n_estimators": 259,
-    "max_depth": 10,
-    "learning_rate": 0.08485408738132644,
-    "subsample": 0.6869888528707923,
-    "min_child_weight": 2
+    "n_estimators": 270,
+    "max_depth": 8,
+    "learning_rate": 0.2543016462248428,
+    "subsample": 0.6908383940100248,
+    "min_child_weight": 10
    },
-   "inner_auroc": 0.6079584301928073
+   "inner_auroc": 0.639398684622612
   },
   "micro|mlp": {
    "params": {
-    "hidden_layer_sizes": "32",
-    "learning_rate_init": 0.0004268767920772833,
-    "alpha": 2.4356630336543942e-05
+    "hidden_layer_sizes": "128",
+    "learning_rate_init": 0.00010087063406836325,
+    "alpha": 9.132199212132782e-05
    },
-   "inner_auroc": 0.6413844447483172
+   "inner_auroc": 0.6544315690573129
   },
   "micro|decision_tree": {
    "params": {
-    "max_depth": 13,
-    "min_samples_leaf": 12
+    "max_depth": 3,
+    "min_samples_leaf": 25
    },
-   "inner_auroc": 0.599252472765395
+   "inner_auroc": 0.6463200751644221
   },
   "micro|lightgbm": {
    "params": {
-    "n_estimators": 324,
-    "max_depth": 3,
-    "learning_rate": 0.012476394272569451,
-    "num_leaves": 61,
-    "subsample": 0.9828160165372797,
-    "min_child_samples": 26
+    "n_estimators": 51,
+    "max_depth": 2,
+    "learning_rate": 0.012034351003527668,
+    "num_leaves": 49,
+    "subsample": 0.9065937909035149,
+    "min_child_samples": 19
    },
-   "inner_auroc": 0.6111870793260099
+   "inner_auroc": 0.6530222361415597
   },
   "macro|logistic_regression": {
    "params": {
-    "C": 0.00012666337284957855
+    "C": 0.0021332202938703646
    },
-   "inner_auroc": 0.5217041189966118
+   "inner_auroc": 0.6748512370811149
   },
   "macro|random_forest": {
    "params": {
-    "n_estimators": 81,
-    "max_depth": 8,
-    "min_samples_leaf": 3,
-    "max_features": "log2"
+    "n_estimators": 224,
+    "max_depth": 5,
+    "min_samples_leaf": 15,
+    "max_features": "sqrt"
    },
-   "inner_auroc": 0.7997325918835559
+   "inner_auroc": 0.6642029439398685
   },
   "macro|xgboost": {
    "params": {
     "n_estimators": 85,
-    "max_depth": 5,
-    "learning_rate": 0.014655682463552944,
-    "subsample": 0.9473194816084838,
-    "min_child_weight": 5
+    "max_depth": 9,
+    "learning_rate": 0.013331764455320657,
+    "subsample": 0.9672204814833005,
+    "min_child_weight": 2
    },
-   "inner_auroc": 0.901978212315967
+   "inner_auroc": 0.6577513310366426
   },
   "macro|mlp": {
    "params": {
-    "hidden_layer_sizes": "64",
-    "learning_rate_init": 0.003050465965597706,
-    "alpha": 0.0009008409191632943
+    "hidden_layer_sizes": "64_32",
+    "learning_rate_init": 0.00864066216995757,
+    "alpha": 0.0002504461755312531
    },
-   "inner_auroc": 0.663916617287327
+   "inner_auroc": 0.6360789226432823
   },
   "macro|decision_tree": {
    "params": {
-    "max_depth": 5,
-    "min_samples_leaf": 10
+    "max_depth": 10,
+    "min_samples_leaf": 13
    },
-   "inner_auroc": 0.7568637282161145
+   "inner_auroc": 0.7402129658628249
   },
   "macro|lightgbm": {
    "params": {
-    "n_estimators": 119,
-    "max_depth": 4,
-    "learning_rate": 0.2881420848340346,
-    "num_leaves": 25,
-    "subsample": 0.7658417160601518,
-    "min_child_samples": 20
+    "n_estimators": 111,
+    "max_depth": 10,
+    "learning_rate": 0.021464175278618092,
+    "num_leaves": 44,
+    "subsample": 0.9035535784322722,
+    "min_child_samples": 30
    },
-   "inner_auroc": 0.8323077624321984
+   "inner_auroc": 0.6697776385844034
   },
   "integrated|logistic_regression": {
    "params": {
-    "C": 0.00010254977359750235
+    "C": 0.00011914609599238068
    },
-   "inner_auroc": 0.5299998480635701
+   "inner_auroc": 0.7104290635765738
   },
   "integrated|random_forest": {
    "params": {
-    "n_estimators": 152,
-    "max_depth": 13,
-    "min_samples_leaf": 4,
-    "max_features": 0.5
+    "n_estimators": 380,
+    "max_depth": 7,
+    "min_samples_leaf": 14,
+    "max_features": "sqrt"
    },
-   "inner_auroc": 0.8146071683607579
+   "inner_auroc": 0.6821171312245538
   },
   "integrated|xgboost": {
    "params": {
-    "n_estimators": 103,
-    "max_depth": 5,
-    "learning_rate": 0.010173536310442663,
-    "subsample": 0.6564381639613099,
-    "min_child_weight": 2
+    "n_estimators": 150,
+    "max_depth": 7,
+    "learning_rate": 0.01227702674256193,
+    "subsample": 0.595028136530845,
+    "min_child_weight": 7
    },
-   "inner_auroc": 0.8892915204278529
+   "inner_auroc": 0.6482305042279988
   },
   "integrated|mlp": {
    "params": {
-    "hidden_layer_sizes": "32",
-    "learning_rate_init": 0.0008496200540168604,
-    "alpha": 0.0002699661849396078
+    "hidden_layer_sizes": "64_32",
+    "learning_rate_init": 0.0067345637546878355,
+    "alpha": 0.0011823391000844257
    },
-   "inner_auroc": 0.6781834480453377
+   "inner_auroc": 0.6807391168180394
   },
   "integrated|decision_tree": {
    "params": {
-    "max_depth": 5,
-    "min_samples_leaf": 10
+    "max_depth": 2,
+    "min_samples_leaf": 21
    },
-   "inner_auroc": 0.7568637282161145
+   "inner_auroc": 0.6546194801127466
   },
   "integrated|lightgbm": {
    "params": {
-    "n_estimators": 493,
-    "max_depth": 8,
-    "learning_rate": 0.02959528590152127,
-    "num_leaves": 31,
-    "subsample": 0.6050167146098132,
-    "min_child_samples": 22
+    "n_estimators": 225,
+    "max_depth": 5,
+    "learning_rate": 0.012119622555820731,
+    "num_leaves": 48,
+    "subsample": 0.8126782076714081,
+    "min_child_samples": 29
    },
-   "inner_auroc": 0.8503881975781333
+   "inner_auroc": 0.6641403069213905
   }
  }
 }
