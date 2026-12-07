@@ -1,25 +1,25 @@
 ﻿Variable,Code,Level,Mean |SHAP|,Direction,rho,Models agreeing,Monotone,Evidence
-Real GDP growth,NGDP_RPCH,Macro,0.966,Higher → lower risk,-0.84,6/6,5/6,Consistent
-REER growth,reer_g,Macro,0.738,Higher → higher risk,0.76,6/6,4/6,"Sign consistent, shape reverses"
-Unemployment rate,LUR,Macro,0.608,Higher → lower risk,-0.5,6/6,1/6,"Sign consistent, shape reverses"
-Nominal GDP (log),NGDPD,Macro,0.383,Higher → higher risk,0.86,6/6,3/6,"Sign consistent, shape reverses"
-FX reserves (log),RXF11FX_REVS,Macro,0.282,Higher → lower risk,-0.45,6/6,0/6,"Sign consistent, shape reverses"
-Inflation (CPI),PCPIPCH,Macro,0.281,Higher → higher risk,0.37,5/6,0/6,"Sign consistent, shape reverses"
-FX reserves growth,fx_g,Macro,0.161,—,0.07,5/6,0/6,No clear direction
-Real effective exchange rate,BIS_REER,Macro,0.14,Higher → higher risk,0.58,5/6,4/6,"Sign consistent, shape reverses"
-Current account (% GDP),BCA_NGDPD,Macro,0.105,—,0.43,4/6,1/6,No clear direction
-Log total assets,l_assets,Micro,0.053,—,0.56,4/6,4/5,No clear direction
-Log loans,l_loans,Micro,0.049,—,0.32,2/6,2/3,No clear direction
-Net interest margin,p_nim,Micro,0.049,Higher → lower risk,-0.79,5/6,5/5,Consistent
-Return on equity,p_roe,Micro,0.036,Higher → lower risk,-0.63,5/6,5/5,Consistent
-Loans-to-assets,r_loans_assets,Micro,0.03,—,0.33,4/6,3/5,No clear direction
-Net interest income,inc_nii,Micro,0.02,—,0.25,5/6,3/5,No clear direction
-Interbank liabilities,x_ib_liab,Micro,0.019,Higher → higher risk,0.62,5/6,5/5,Consistent
-Operating income,inc_op,Micro,0.018,—,0.23,3/6,5/5,No clear direction
-Equity ratio,c_eqratio,Micro,0.018,Higher → lower risk,-0.54,5/6,3/5,"Sign consistent, shape reverses"
-Leverage,c_leverage,Micro,0.014,—,-0.21,3/6,2/4,No clear direction
-Gross loans,x_loans_gross,Micro,0.012,—,0.28,3/6,5/5,No clear direction
-Customer deposits,x_dep,Micro,0.011,—,0.49,4/6,4/5,No clear direction
-Return on assets,p_roa,Micro,0.01,—,-0.62,4/6,3/5,No clear direction
-Deposits-to-liabilities,r_dep_liab,Micro,0.01,Higher → lower risk,-0.54,5/6,3/5,"Sign consistent, shape reverses"
-Cost-to-income ratio,r_cti,Micro,0.006,—,0.23,5/6,4/6,No clear direction
+Real GDP growth,NGDP_RPCH,Macro,0.977,Higher → lower risk,-0.8,6/6,5/6,Consistent
+REER growth,reer_g,Macro,0.73,Higher → higher risk,0.78,6/6,5/6,Consistent
+Unemployment rate,LUR,Macro,0.59,Higher → lower risk,-0.47,6/6,1/6,"Sign consistent, shape reverses"
+Nominal GDP (log),NGDPD,Macro,0.386,Higher → higher risk,0.86,6/6,4/6,"Sign consistent, shape reverses"
+FX reserves (log),RXF11FX_REVS,Macro,0.303,Higher → lower risk,-0.46,6/6,1/6,"Sign consistent, shape reverses"
+Inflation (CPI),PCPIPCH,Macro,0.287,Higher → higher risk,0.3,5/6,0/6,"Sign consistent, shape reverses"
+FX reserves growth,fx_g,Macro,0.187,—,0.1,3/6,1/6,No clear direction
+Real effective exchange rate,BIS_REER,Macro,0.136,Higher → higher risk,0.57,6/6,3/6,"Sign consistent, shape reverses"
+Current account (% GDP),BCA_NGDPD,Macro,0.119,—,0.32,4/6,1/6,No clear direction
+Log total assets,l_assets,Micro,0.052,—,0.45,4/6,5/5,No clear direction
+Log loans,l_loans,Micro,0.049,—,0.42,2/6,3/3,No clear direction
+Net interest margin,p_nim,Micro,0.047,Higher → lower risk,-0.82,5/6,5/5,Consistent
+Return on equity,p_roe,Micro,0.041,Higher → lower risk,-0.53,5/6,5/5,Consistent
+Loans-to-assets,r_loans_assets,Micro,0.03,—,0.45,4/6,2/5,No clear direction
+Interbank liabilities,x_ib_liab,Micro,0.028,Higher → higher risk,0.56,5/6,5/6,Consistent
+Net interest income,inc_nii,Micro,0.02,—,0.26,4/6,4/5,No clear direction
+Equity ratio,c_eqratio,Micro,0.018,—,-0.07,3/6,2/6,No clear direction
+Operating income,inc_op,Micro,0.018,—,-0.12,3/6,5/6,No clear direction
+Leverage,c_leverage,Micro,0.014,—,-0.05,3/6,4/6,No clear direction
+Deposits-to-liabilities,r_dep_liab,Micro,0.014,Higher → lower risk,-0.41,6/6,2/6,"Sign consistent, shape reverses"
+Gross loans,x_loans_gross,Micro,0.013,—,0.36,4/6,5/5,No clear direction
+Return on assets,p_roa,Micro,0.012,—,-0.65,4/6,4/5,No clear direction
+Customer deposits,x_dep,Micro,0.009,—,0.46,4/6,5/5,No clear direction
+Cost-to-income ratio,r_cti,Micro,0.006,—,0.2,6/6,4/6,No clear direction
